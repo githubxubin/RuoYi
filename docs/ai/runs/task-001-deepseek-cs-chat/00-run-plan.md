@@ -1,10 +1,10 @@
 # 执行计划：task-001-deepseek-cs-chat - 基于 DeepSeek 的客服对话框与留痕审计
 
-- 当前阶段：环节 4 结束（自动化与静态部分完成），停在 G3/G4 人工门禁
-- 当前门禁：G1 已通过；G2 差异与库执行记录待复核；G3 仅主控自审；G4 待人工决定
-- 目标基线：`xubin/task-001-integration-2` @ `96cddb98`
+- 当前阶段：环节 4 完成（单元 + 静态 + **运行态**全部执行），环节 5 的本轮修复已按人工令提交，停在 G3/G4 人工门禁
+- 当前门禁：G1 已通过；G2 差异与库执行记录已复核材料就绪；G3 仅主控自审；G4 待人工决定（本轮修复已提交，待决定的是是否合入 `master` 与安全项处置）
+- 目标基线：`xubin/task-001-integration-2` @ `96cddb98`；当前工作树 = `63f766ec` + `b29e2124`（5 处运行态修复，4 文件）+ 本笔治理文档与证据提交，工作树 clean
 - 创建时间：2026-11-15 09:35
-- 最后更新：2026-11-15 10:46（用户要求切换快速收尾模式）
+- 最后更新：2026-11-15 12:30（运行态修复与治理文档按人工令提交到主控分支）
 
 ## 任务开始状态
 
@@ -27,8 +27,8 @@
 | R1 配置与依赖 | 读取 `pom.xml`、`application*.yml`；`mvn`/`java` 版本 | 达标（Maven 3.6.3 + JDK 21，依赖已本地缓存） | `evidence/baseline-compile.txt` |
 | R2 构建 | `mvn -B -DskipTests compile` | 通过，exit 0，BUILD SUCCESS，2.210s | `evidence/baseline-compile.txt` |
 | R3 端口/进程 | `nc -z -G 5 <外部 MySQL 主机> <外部端口>`（凭据不落盘） | 达标：远端实例可达；本机 `127.0.0.1:3306` 无实例（不使用） | 会话内命令输出 |
-| R4 页面/接口 | 应用启动后访问 `/login`、`/system/cschat/panel` | **阻塞**：`java -jar ruoyi-admin.jar`（外部覆盖数据源 + `--server.port=8099`）在 logback 初始化阶段退出，`logback.xml` 硬编码 Linux 路径 `/home/ruoyi/logs` 本机不可创建；端口未绑定。库侧前置已就绪（34 张表，含 `cs_chat_session`/`cs_chat_message` 与 6 行菜单） | `evidence/package.txt`、`06-automation-test-report.md` 的阻塞根因节（含 3 种人工解除方式） |
-| R5 登录链路 | 远端 `ry` 既有账号 + Shiro 会话 | **阻塞**：同 R4，应用未起来无法验证 | 同上 |
+| R4 页面/接口 | 隔离实例 `127.0.0.1:8099`（仓库外 logback + 配置覆盖 + `--ruoyi.profile`），Playwright 无头 Chromium | **达标**（12:07）：`Started RuoYiApplication in 34.769s`，登录、框架页、面板、历史 Tab、审计列表与明细全部实跑；35 项 E2E 断言 + 17 项 harness 断言全绿；期间发现并修复 5 个仅运行态可见的缺陷（RT-1～RT-5） | `evidence/e2e-runtime.txt`、`evidence/harness-cs-chat.txt`、`evidence/0*.png` |
+| R5 登录链路 | 远端 `ry` 既有 `admin` 账号 + Shiro 会话（口令不入库不入文档） | **达标**：登录 → 框架页 → 会话保持 → 权限注解生效；未登录直连接口被拦到登录页 | `evidence/e2e-runtime.txt`（E2E-01/15/15b） |
 
 ### 数据库环境决定（Q-03，G1 人工确认）
 
@@ -52,9 +52,9 @@
 |---|---|---|---|---|---|
 | 需求与任务计划 | AC、方案、编码任务和测试用例可执行 | 主控 + 人工 | project-map、01～04 | 达标 | G1 已确认（2026-11-15 09:52）：Agent=主控创建并调度；Q-01=非流式；Q-03=授权改 `ry`；Q-04=允许 test 依赖 |
 | 并行开发 | 差异不越界，定向检查完成 | 工作智能体甲 + 乙 | 03、05 | 达标 | 甲 12 文件 + 乙 17 文件全部集成；`git status` 与 `git diff --numstat` 核实差异恰为 29 新增 + 3 修改（`pom.xml`/`application.yml`/`index.html`，后两者 0 删除），禁改清单 0 命中 |
-| 集成与交叉审查 | 契约一致，阻断/严重问题清零 | 主控 + 审查角色 | 07 | 部分达标（缺独立审查） | 契约逐条比对一致；集成中发现并关闭 2 严重（`del_flag='2'` 可续写、`CsChatSession` 无 `@Excel` 导致导出空表头）+ 3 测试缺陷；**用户要求不再创建 Agent，故 G3 为自审** |
-| 验收与修复 | TC 结果和失败闭环有证据 | 测试/原负责人 | 06、RCA | 部分达标（运行态阻塞） | 单元 14/14 通过；静态 TC-10/15/17 通过；TC-04/08 因缺 `DEEPSEEK_API_KEY` **阻塞**；TC-01/02/12/14/16 因应用启动受阻**未执行**（logback `/home/ruoyi/logs` 硬编码，非本次代码引入） |
-| 人工合并 | 交付证据完整，人工做最终决定 | 人工 | 08 | 待人工 | 代码已按人工决定分层落到 `xubin/task-001-backend`（`3de1b372`，22 文件）与 `xubin/task-001-front`（`ff5e7319`，8 文件）各一笔本地提交；**未推送、未合并**；两笔需一起进主干（只进后端缺页面，只进前端缺控制器与表）；08 交付报告按用户要求暂未生成；库内已落地的 2 表 + 6 菜单若决定不合并需人工执行注释回滚段 |
+| 集成与交叉审查 | 契约一致，阻断/严重问题清零 | 主控 + 审查角色 | 07 | 部分达标（缺独立审查） | 契约逐条比对一致；集成中关闭 2 严重 + 3 测试缺陷；运行态轮再关闭 1 阻断（RT-1，用户报障）+ 1 严重（RT-18 审计明细跨会话）+ 3 一般（RT-2/3/4）；**用户要求不再创建 Agent，故 G3 仍为自审** |
+| 验收与修复 | TC 结果和失败闭环有证据 | 测试/原负责人 | 06、RCA | 达标（16/18 通过，2 部分） | 单元 14/14；静态 TC-10/15/17；**运行态 35 项 E2E + 17 项 harness 全绿**，TC-01/02/04/05/08/12/13/15/16/18 由未执行/阻塞改为通过；仍缺 TC-06 降级文案、TC-14 删除后续问、TC-13 导出文件内容、TC-12 反向账号 4 个子项 |
+| 人工合并 | 交付证据完整，人工做最终决定 | 人工 | 08 | 待人工 | 代码已由用户合入 `master`（`0789ab92`）；本轮 5 处运行态修复已提交为 `b29e2124`，治理文档与证据随本笔提交；G4 待决定的是合入 `master` 与安全项处置；主检出已同步同一份文件（Java/模板改动需重启应用）；库内已落地 2 表 + 6 菜单 + 6 个测试会话（`session_id` 100～105） |
 
 状态：待办 / 进行中 / 阻塞 / 达标 / 不适用。
 
@@ -63,13 +63,14 @@
 - [x] G1：确认 `01`～`04` 与项目地图，选择 Agent 启动方式、验证降级方式、测试依赖授权。
 - [x] G2 之差异越界复核材料已就绪：`git diff --numstat`（`index.html` +45/-0、`application.yml` +11/-0）、禁改文件 0 命中，见 `evidence/static-checks.txt`。
 - [x] G2 之库执行记录已就绪：`evidence/ddl-exec.txt` 仅含 2 条 `create table if not exists` 与 6 条 `insert ignore into sys_menu`；执行前后计数与 `sys_role_menu` 零变更已记录；**尚未执行过一次重复脚本，也不会再执行**。
-- [ ] 人工提供：`DEEPSEEK_API_KEY`（仅以环境变量注入启动进程，不写入任何文件/报告/日志）；缺失时成功对话类 TC（TC-04、TC-08）保持阻塞。
-- [ ] 人工决定：如何解除应用启动阻塞（`06` 报告三选一：Linux/容器运行、`--logging.config` + `-Druoyi.profile` 仓库外覆盖、或建 `/home/ruoyi/logs`），随后才能跑 TC-01/02/12/13/14/16/18 与 R4/R5。
+- [x] 人工提供：`DEEPSEEK_API_KEY` —— 已以环境变量注入隔离实例，未写入任何文件/报告/日志；TC-04、TC-08 已实跑通过（真实回复 + token/耗时落库）
+- [x] 人工决定：解除应用启动阻塞 —— 主控按方式 2（仓库外 logback + `--logging.config` + `-Dlogback.configurationFile` + `spring.config.additional-location` + `--ruoyi.profile`）在 8099 起隔离实例，未改仓库文件；TC-01/02/12/13/15/16/18 与 R4/R5 已全部执行
 - [ ] G3：确认是否接受当前**主控自审**结论，或另行授权一次独立审查（用户本轮禁止创建 Agent，故未做）。
-- [ ] G4：人工决定是否合并 `xubin/task-001-backend`（`3de1b372`）与 `xubin/task-001-front`（`ff5e7319`），两笔须一起进（单独进后端缺页面，单独进前端缺控制器/表/脚本）；同时决定是否接受 R-05（`send` 无事务的留痕窗口）与 R-07（导出不记 `@Log`）两处有意偏离。
-- [ ] G4 附带决定：主控工作树 `task-001-integration-2` 仍保留同一份未提交的已验证代码（内容与两分支逐字节一致），是否清理由人工决定；治理文档 `docs/ai/**` 只存在于该工作树，未随代码进分支。
-- [ ] 安全（优先级最高，非本次引入）：R-11 —— 基线 `application-druid.yml` 内含共享实例明文凭据，且本次会话中出现过真实口令；建议轮换口令并把凭据改为环境变量占位。
-- [ ] 收尾清理：删除仓库外 `/tmp/ruoyi-verify-my.cnf`、`/tmp/ruoyi-verify-override.yml`、`/tmp/ruoyi-verify-app.out`。
+- [x] **G4 新增**：人工令“提交到主控”——本轮 5 处运行态修复（RT-1～RT-5，4 个文件：`cs-chat.js`、`templates/index.html`、`monitor/csaudit/detail.html`、`CsChatAuditController.java`）已提交为 `b29e2124`，治理文档与运行态证据随下一笔提交；**未推送、未合入 `master`**，合入由人工决定。主检出工作区已被同步成同一份文件（Java/模板改动需重启应用才生效），回退/重启由人工决定。
+- [ ] G4：人工决定是否接受 R-05（`send` 无事务的留痕窗口）、R-06（业务失败时 `data` 带 `sessionUuid`）、R-07（导出不记 `@Log`）、R-21（留痕以服务端 XssFilter 过滤后文本为准）四处有意偏离或补修。
+- [ ] 安全（优先级最高）：R-19 —— **主检出 `application.yml:160` 有一份把真实 DeepSeek 密钥写成默认值的未提交改动**（`${DEEPSEEK_API_KEY:sk-…}`），一次 `git add -A` 即入库；建议改回空默认值、密钥只走环境变量，若已提交过则轮换密钥。R-11 —— 基线 `application-druid.yml` 仍把库凭据明文写入版本库（`560b9db6` 疑似已轮换口令，形态未变）；`admin` 账号仍是公开默认口令。
+- [ ] 数据清理（人工执行，智能体不自动删留痕）：`delete from cs_chat_message where session_id between 100 and 105; delete from cs_chat_session where session_id between 100 and 105;` —— 本次 E2E 写入的 6 个会话、44 条消息（`evidence/06-audit.png` 审计列表可见 `session_id` 100～105，消息条数 4 + 8×5）。
+- [ ] 收尾清理：停止 8099 隔离实例；删除仓库外 `/tmp/ruoyi-e2e.cnf`、`/tmp/ruoyi-e2e-cfg/*`（含 600 权限的密钥 env 文件）、`/tmp/ruoyi-e2e-app.out`、`/tmp/ruoyi-e2e-profile`、`/tmp/ruoyi-verify-*`、`/tmp/cstest/*`。
 
 ## 变更记录
 
@@ -93,3 +94,10 @@
 | 2026-11-15 11:20 | 人工改令：代码与文档**全部提交到主控分支**，随后清除无用分支（推翻此前“各分支本地提交、按层次分叉”的形态） | 全部 DEV、G4 | 主控分支 `xubin/task-001-integration-2` 上两笔提交：`ba12b0d7`（30 个代码/SQL/配置文件）、`8aea767d`（`docs/ai/**` 治理文档与证据），工作树 clean；逐 blob 比对确认两笔已完整包含后端 22 + 前端 8 个文件（30/30 与已删分支一致） |
 | 2026-11-15 11:22 | 无用分支清理：`xubin/task-001-backend`（`3de1b372`）与 `xubin/task-001-front`（`ff5e7319`）内容已被主控分支完全覆盖，先确认两工作树 `git status` 为空再 `worktree remove --force` + `git branch -D`；至此本任务只剩 `master` 与主控分支 | 全部 DEV 归属 | 证据见 `evidence/branch-split.txt` 追加段；分支切分方案本身作废，`03` 11:05 行保留为历史决定记录 |
 | 2026-11-15 11:25 | 发现 `master` 在本轮期间新增两笔提交：`d591df91`（AI 规范文档）、`560b9db6 配置`（改 `logback.xml` 与 `application-druid.yml`）。与本任务 30 个文件**零交集**，合并不冲突 | R-04、R-11、G4 | `560b9db6` 把 `logback.xml` 的 `log.path` 从 `/home/ruoyi/logs` 改为**个人机器绝对路径**，本机启动阻塞因此可解除（R-04 待复测），但该路径进了受版本管理的文件；同时 `application-druid.yml` 的 url 与 password 均已改动（口令疑似已轮换，缓解 R-11 的泄露面），**但仍是明文写入版本库而非环境变量占位**，R-11 未关闭 |
+| 2026-11-15 11:31 | 用户报障“点击发送没有反应”并附截图；判定为运行态缺陷，要求完整测试。先做浏览器层复现：控制台 `Uncaught Error: Syntax error, unrecognized expression: #`、`#csChatSend` 无 click 事件、计数停在 `0/2000`、零出站 | AC-02、AC-04、TC-02、TC-05 | 根因 = `csAppendMsg` 无 id 时拼出 `$("#")`，jQuery 3.7.1 抛异常使 `$(function(){})` 体内后续语句（含事件绑定）全部中断（RT-1/R-14）；单元层 14/14 抓不到 —— 项目无 JS 测试且运行态一直被 R-04 阻塞 |
+| 2026-11-15 11:38 | 解除 R-04：以仓库外 logback + 配置覆盖在 8099 起隔离实例（`Started in 34.769s`），密钥仅进程环境变量注入；同时把修复后的 `cs-chat.js` 同步进主检出 `src` 与 `target/classes` 并用 curl 验证 80 端口已提供新文件 | R-04、R4/R5、TC-01/02/04/08/12/13/15/16/18 | 运行态阻塞解除，全部运行态 TC 可执行；主检出的 Java/模板改动需重启应用才生效 |
+| 2026-11-15 11:52 | 真实浏览器跑通后继续暴露 3 处仅运行态可见缺陷：入口图标压在面板输入区（RT-2）、`top.$.modal.openTab` 因顶层 `window.frameElement` 为 null 抛异常退化成新窗口（RT-3）、成功回调无条件清空输入框（RT-4） | AC-01/02/04、TC-01/02/05 | 三处最小修复：`layer.open` 的 `success/end` 隐藏恢复入口、改用面板自身 `$.modal.openTab`、仅内容未变时清空；E2E-04/12a/19 复测通过 |
+| 2026-11-15 12:02 | 审计明细截图显示“点开一个会话却列出全库 28 条消息、顶部会话信息全空”；定位为 `mmap.put("session", ...)` 与 Thymeleaf 隐式 `session`（HttpSession）同名冲突，导致前端未带 `sessionUuid`、Mapper 的 `<if>` 过滤整段跳过（RT-5/R-18） | AC-08、AC-10、TC-10/13 | 键名改 `csSession`（模板 9 处同步）+ `/messages` 空标识返回空集 + 删除 `detail()` 未被模板使用的全表查询；E2E-22/23/24/25 复测通过 |
+| 2026-11-15 12:10 | 最终一轮全量复测：E2E 35 项断言、组件级 harness 17 项、`mvn -B -pl ruoyi-system -am test` 14/14、`package` exit 0 全部通过；`03`/`05`/`06`/`07` 与证据（`e2e-runtime.txt`、`harness-cs-chat.txt`、`post-fix-unit-test.txt`、7 张截图、两份可复现脚本）同步更新 | 全部 AC/DEV/TC | 18 个 TC：16 通过、2 部分通过（TC-06 降级文案、TC-14 删除后续问）、0 失败 0 阻塞；停在 G3/G4 等人工 |
+| 2026-11-15 12:30 | 人工令“提交到主控”：4 个代码文件提交为 `b29e2124`（fix(cs-chat)），治理文档与 13 个运行态证据文件随后落盘提交；提交前把 E2E/探针脚本里的登录凭据改为环境变量注入并加缺失即拒跑的守卫，凭据形态扫描（外部主机、连接串、密钥、口令字面量）0 命中；同时按 `evidence/06-audit.png` 校正测试数据口径 5 会话/约 40 条 → 6 会话（`session_id` 100～105）/44 条 | AC-01/02/04/08/10、DEV-04/05、TC-01~05/08/12/13/15~18、G4 | 工作树 clean；未推送未合并 |
+| 2026-11-15 12:12 | 新发现两项人工必须处置的安全项：R-19 主检出 `application.yml` 把真实 DeepSeek 密钥写成默认值（未提交，一次 `git add -A` 即入库）；R-20 `master` 的 `logback.xml` 个人绝对路径。另发现 R-21 服务端 `XssFilter` 会改写入库原文（留痕非用户原文） | AC-13、TC-17、G4 | 主控未代改（属用户已有改动 + 超本次范围），已写入 `07` 与待办；E2E 在共享 `ry` 库留下 5 个测试会话约 40 条消息，清理 SQL 交人工执行 |

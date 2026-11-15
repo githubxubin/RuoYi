@@ -1,5 +1,6 @@
 package com.ruoyi.web.controller.monitor;
 
+import java.util.Collections;
 import java.util.List;
 import org.apache.shiro.authz.annotation.RequiresPermissions;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +15,7 @@ import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.poi.ExcelUtil;
 import com.ruoyi.system.domain.CsChatMessage;
 import com.ruoyi.system.domain.CsChatSession;
@@ -55,6 +57,11 @@ public class CsChatAuditController extends BaseController
     @ResponseBody
     public TableDataInfo messages(String sessionUuid)
     {
+        if (StringUtils.isEmpty(sessionUuid))
+        {
+            // 标识缺失时返回空集，避免会话明细退化成全库消息列表
+            return getDataTable(Collections.emptyList());
+        }
         CsChatMessage message = new CsChatMessage();
         message.setSessionUuid(sessionUuid);
         startPage();
@@ -66,10 +73,8 @@ public class CsChatAuditController extends BaseController
     @GetMapping("/detail")
     public String detail(String sessionUuid, ModelMap mmap)
     {
-        mmap.put("session", csChatQueryService.selectSessionByUuid(sessionUuid));
-        CsChatMessage query = new CsChatMessage();
-        query.setSessionUuid(sessionUuid);
-        mmap.put("messages", csChatQueryService.selectAuditMessageList(query));
+        // 键名不能叫 session：Thymeleaf 的隐式对象 session 是 HttpSession，会覆盖模型属性导致取不到值
+        mmap.put("csSession", csChatQueryService.selectSessionByUuid(sessionUuid));
         return prefix + "/detail";
     }
 

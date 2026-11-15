@@ -16,15 +16,15 @@
 		<div class="row">
 			<div class="col-sm-12">
 				<div class="cs-audit-tip">以下为该会话的全部留痕消息，按消息编号升序展示，仅可查看，不可修改或删除。</div>
-				<div class="cs-audit-head" th:if="${session != null}">
-					<span>会话编号：<b th:text="${session.sessionId}">-</b></span>
-					<span>用户名：<b th:text="${session.userName}">-</b></span>
-					<span>部门：<b th:text="${session.deptName}">-</b></span>
-					<span>会话标题：<b th:text="${session.title}">-</b></span>
-					<span>消息条数：<b th:text="${session.msgCount}">0</b></span>
-					<span th:if="${session.delFlag == '2'}" style="color:#d94b4b;">该会话已逻辑删除</span>
+				<div class="cs-audit-head" th:if="${csSession != null}">
+					<span>会话编号：<b th:text="${csSession.sessionId}">-</b></span>
+					<span>用户名：<b th:text="${csSession.userName}">-</b></span>
+					<span>部门：<b th:text="${csSession.deptName}">-</b></span>
+					<span>会话标题：<b th:text="${csSession.title}">-</b></span>
+					<span>消息条数：<b th:text="${csSession.msgCount}">0</b></span>
+					<span th:if="${csSession.delFlag == '2'}" style="color:#d94b4b;">该会话已逻辑删除</span>
 				</div>
-				<div class="cs-audit-head" th:if="${session == null}" style="color:#d94b4b;">会话不存在或标识无效。</div>
+				<div class="cs-audit-head" th:if="${csSession == null}" style="color:#d94b4b;">会话不存在或标识无效。</div>
 				<div class="col-sm-12 select-table table-striped">
 					<table id="bootstrap-table"></table>
 				</div>
@@ -33,7 +33,7 @@
 	</div>
 	<th:block th:include="include :: footer" />
 	<script th:inline="javascript">
-		var csAuditSessionUuid = [[${session != null ? session.sessionUuid : ''}]];
+		var csAuditSessionUuid = [[${csSession != null ? csSession.sessionUuid : ''}]];
 		var prefix = ctx + "monitor/csaudit";
 
 		$(function() {
