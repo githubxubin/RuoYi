@@ -1,0 +1,206 @@
+msg_01516b0cef04 term_c074ec9d-87a7-4e62-b548-fa5c7b06ea3d -> run:run_5e336c9c6552: "task-002 乙·只读复核完成：15 条风险(2 严重级需 G2 判定)+11 条补充 TC+审查清单"
+【三句话摘要】我按只读范围独立复核了 index.html / include.html / index-topnav.html / common.js / ry-ui.js / cs-chat.js / index.js / SysIndexController.java / ShiroConfig.java / sql 种子与 style.min.css、bootstrap.min.css、jquery.min.js、layer.min.js，未读甲的任何实现，产出 15 条风险、11 条补充用例、1 份审查核查清单和未验证项。最重要的三个发现是：(a) 新装库默认必弹的"初始密码"layer.confirm 会被引导遮罩盖住导致用户无法点击；(b) 窗口宽度 ≤1000px 时既有的 .welcome-message{display:none} 会让步骤 3/4 的 target 和顶部重播入口同时消失，而 jQuery 3.7.1 对隐藏元素 offset() 静默返回 {top:0,left:0} 不报错，只判 length 的实现会画出一个看不见的洞；(c) 现有内联脚本对 localStorage 无 try/catch，无痕模式下的页面级失败早于引导失败，导致 AC-06 用无痕模式验证引导降级这件事本身不成立。剩下的工作全部在你这边：把下面的结论并入 G2/G3，我未创建或修改任何文件。
+
+========================================
+一、风险清单
+========================================
+
+R-01 【严重】初始密码提醒与引导同屏，且被引导遮罩压住
+- 结论：种子配置 sys.account.initPasswordModify='1'，且该判断只看 pwd_update_date 是否为 null，因此全新库的 admin 每次登录必弹 layer.confirm；confirm 属 layer 层级段，低于引导的 19900000，遮罩会盖住它的"确认/取消"按钮，引导不结束用户就点不动。
+- 证据：sql/ry_20260319.sql:547（initPasswordModify='1'）；SysIndexController.java:66,159-163（initPasswordIsModify 逻辑）；index.html:385-395（ready 回调内 layer.confirm）；ajax/libs/layer/layer.min.js 默认 zIndex:19891014。
+- 建议边界：契约需补一条互斥规则——检测到 .layui-layer 存在时推迟自动播放（或明确约定引导后置、confirm 优先）；同时明确引导的 Esc 不吞事件，见 R-09。AC-06 应增加"与既有弹层共存"这一子项。
+
+R-02 【严重】≤1000px 宽时步骤 3/4 target 与手动重播入口同时不可见
+- 结论：#userGuideEntry 若按直觉放进顶部右侧链接区，会和 #noticeDropdown、.user-menu 一起被媒体查询隐藏，AC-05 手动重播在该宽度下整体不可达；同时步骤 3/4 静默降级。这是"媒体查询导致的 display:none"，元素存在、length 为 1，只判存在性发现不了。
+- 证据：style.min.css 中 @media(max-width:1000px){.welcome-message{display:none}}；容器 index.html:200（ul.nav.navbar-top-links.navbar-right.welcome-message）、target index.html:204（#noticeDropdown）、index.html:217（li.dropdown.user-menu）。
+- 建议边界：入口放在不受该规则影响的容器，如 .navbar-header（index.html:195-199，始终可见），或在契约中显式声明"≤1000px 不提供手动重播"并补 TC。
+
+R-03 【严重】jQuery 3.7.1 对隐藏元素 offset() 静默返回 {top:0,left:0}
+- 结论：隐藏 target 不会抛异常、不会返回 undefined，而是返回左上角零尺寸矩形。契约里"不可见则隐藏高亮、气泡居中降级"必须建立在可见性判定上，否则表现是"引导卡在一个看不见的洞上"，人工很难发现。
+- 证据：static/js/jquery.min.js（版本 banner jQuery v3.7.1）内 offset 实现：return r.getClientRects().length ? (t=r.getBoundingClientRect(), n=r.ownerDocument.defaultView, {top:t.top+n.pageYOffset, left:t.left+n.pageXOffset}) : {top:0,left:0}。
+- 建议边界：审查以 $(t).is(':visible') 或 getBoundingClientRect().width/height 大于 0 为准；$(t).css('display') 读到的是 computed 值、能反映媒体查询，可接受；仅 $(t).length 不可接受。
+
+R-04 【严重】localStorage 抛异常时整块内联脚本中断，页面级失败先于引导失败，AC-06 的无痕验证方式不成立
+- 结论：common.js 的 storage 直接调 window.localStorage 且无 try/catch，而 index.html 的内联脚本第一句就是 storage.get("skin")。无痕或禁用存储时 289-528 整块抛错，$(function(){}) 不注册，tabActive() 不执行，首页 iframe 拿不到 src，页面本身白屏。所以"用无痕模式验证引导自身降级"这个测试设计是无效的：它验证的是既有缺陷，不是引导。反过来，若甲把引导写在独立 script 块里，引导会照常播放，容易被误判为"降级通过"。
+- 证据：common.js:437-451（storage 无 try/catch）；index.html:289,295（内联块起点与 storage.get("skin")）；index.html:359,377-381（ready 回调与 tabActive）；index.html:266-268（iframe 无 src，靠 JS 懒加载）；仓库内正确写法先例 cs-chat.js:21-41（自带 try/catch 并在注释里写明隐私模式）。
+- 建议边界：引导自带私有存储封装（不共用全局 storage），键名 ruoyi.userGuide.state 与既有 skin/historyPath/publicPath/lockPath 无冲突（index.html:295,299,360,378；index.js:121,526）。AC-06 的验证方式改为在控制台覆写 Storage.prototype.getItem/setItem 抛异常来定点验证引导，而不是开无痕窗口。
+
+R-05 【一般，但影响 AC-02 正确性】步骤 2 高亮 #side-menu 的几何语义不成立
+- 结论：#side-menu 是包含用户卡片和全部层级菜单的完整 ul，其高度通常大于侧栏可视区且被 slimScroll 裁切；按 offset+outerHeight 画的洞会溢出到底部内容区，看起来像"高亮错位"。侧栏滚动后 target 相对视口移动，洞不会重算。
+- 证据：index.js:13-17（对 .sidebar-collapse 施加 slimScroll，height 96%）；style.min.css：#side-menu{padding-bottom:60px;position:relative}、.navbar-static-side{position:fixed;width:200px;z-index:2001;height:100%}；index.html:35,186。
+- 建议边界：步骤 2 改高亮可见容器（nav.navbar-static-side 或 .sidebar-collapse），或契约约定矩形与可视区求交；并规定滚动/resize 时重算或降级。二级菜单默认 collapse 隐藏这一点无碍：步骤 1、2 的 target 都在 #side-menu 的直接子 li 上，不在折叠层里（index.html:51-53,60）。
+
+R-06 【一般】窄屏下 target 在 DOM ready 时可见、到 window.load 才被隐藏，存在时序错配
+- 结论：isMobile 分支绑定在 window 的 load/resize 上，晚于所有 ready 回调。若引导在 ready 自动播放并测量，窄屏会出现"测量时可见、随后 fadeOut"的中间态。≤768px 时步骤 1、2、6 三个 target 全部不可见（步骤 6 另有媒体查询），AC-02 的"6 步内容与顺序"在窄屏根本无法验证。另外点 .navbar-minimalize 会让 #side-menu 先 hide 再 fadeIn(500)，引导期间出现 0 尺寸动画态。
+- 证据：index.js:50-67（load/resize，canvas-menu、navbar-static-side fadeOut）；style.min.css 中 @media(max-width:768px){.content-tabs{display:none}}；index.js:20-27,110-116,129-144（fixedSidebar/SmoothlyMenu 的 hide+fadeIn）。
+- 建议边界：契约明确窄屏期望（建议 <769px 不自动播放或全部居中降级）；AC-02 固定桌面分辨率验证。
+
+R-07 【一般】步骤 3 的交互语义是悬停展开，不是点击展开
+- 结论：#noticeDropdown 用的是 data-hover="dropdown"，全仓库 static/ 下没有任何 [data-hover] 的脚本处理器（grep 零命中），Bootstrap 3 只绑 data-toggle="dropdown"；实际生效的是 CSS 悬停规则。所以"点击查看消息"这类文案与事实不符。且 .dropdown-menu 的 z-index 只有 1000，远低于遮罩，引导期间即使能展开也在遮罩下。
+- 证据：index.html:204-216（#noticeDropdown、#noticeList）；style.min.css：.nav>li:hover .dropdown-menu{display:block}；bootstrap.min.css：.dropdown-menu{...z-index:1000;display:none...}；grep data-hover 仅命中两处模板、无处理器。
+- 建议边界：文案改为"鼠标移到「消息」查看公告列表"；核查项确认引导为纯讲解，不承诺 target 可操作。
+
+R-08 【一般】遮罩若做点击穿透，会与既有 tab/iframe/loading 竞态
+- 结论：点穿步骤 1 的高亮链接会走 menuItem()：向 .mainContent 追加 iframe、向 .menuTabs 追加页签并 scrollToTab 改 margin-left，还会 $.modal.loading。这一步同时改变了步骤 6 的 target 几何，而 loading 属 layer 层级段、被遮罩盖住，用户看到的是"点了没反应"。
+- 证据：index.js:269-336（menuItem 内 append iframe/页签、scrollToTab）、index.js:325（$.modal.loading）、ry-ui.js:434（top.layer.load(2,{shade:false})）。
+- 建议边界：遮罩拦截点击，hole 不设 pointer-events:none；契约写明引导不要求也不允许操作 target。
+
+R-09 【一般】与既有全局 Esc 监听共存
+- 结论：index.js 已在 window 上绑了 keyCode 27 用于退出页签全屏。一次 Esc 会同时命中既有处理和引导的"跳过"。两者不互斥，但属可观察副作用（若此前双击页签进入全屏，跳过引导会连带退出全屏）。补充一条安全结论：body 上 overflow:hidden 使顶层文档不滚动，因此 offset() 与视口坐标等价，这点没问题。
+- 证据：index.js:571-576（$(window).keydown，keyCode 27，#content-main.max / #ax_close_max）；index.html:21（body style="overflow: hidden"）。
+- 建议边界：引导 keydown 绑 document 且必须在 close() 中 off；不要用 return false 影响既有 handler。审查项见清单第 14 条。
+
+R-10 【一般】close() 的"移除全部引导节点"需要可枚举定义，且宽泛选择器有误删风险
+- 结论：契约只给了三个 id，若实现另外注入 style 或 wrapper，按三 id 清理会残留；若清理写成宽泛选择器，会误删同一 body 层的既有动态节点。仓库现有做法是定点 remove 并复位状态变量，应作为先例套用。
+- 证据：grep userGuide|ugMask|ugHole|ugTip 在 ruoyi-admin/src 下零命中（当前为干净基线）；先例 index.html:506-508 与 562-566（end 回调定点 remove #noticeCloseBtn / #csChatCloseBtn 并置空 csChatPanelIndex）；同层节点 index.html:498,558。
+- 建议边界：close 后断言引导相关全部节点（含注入的 style/wrapper）length 为 0，且 #noticeCloseBtn、#csChatCloseBtn、#csChatEntry 未被误删。
+
+R-11 【一般】层级结论本身是安全的（对方向 1 的正面回答）
+- 结论：现有全站最高 z-index 是客服悬浮球 19891099，layer 段基址 19891014 且每次 open 自增，19900000 段有约 8900 的余量，覆盖关系成立，不会在真实操作里被反超。引导结束后是否残留监听器/节点属实现问题，见 R-09/R-10 与清单。
+- 证据：index.html:531（#csChatEntry z-index:19891099）；index.html:498,558 与 cs-chat.css:52（19891017）；layer.min.js zIndex:19891014；全量 grep 1 开头 8 位 z-index 无 ≥19900000 的既有值。
+
+R-12 【一般，建议书面化而非改码】topnav 风格与移动端下顶部入口消失
+- 结论：index 与 index-topnav 由后端按 sys.index.menuStyle 和 nav-style Cookie 选择，topnav 模板里根本没有 #csChatEntry。用户从左侧风格点过"不再提示"后切到顶部风格，既不会自动播放也没有重播入口，等于无处解除。属可接受的已知限制，但必须在交付文档写明，不能留成隐性不一致。
+- 证据：SysIndexController.java:71-88（indexStyle 选择与 Cookie 覆盖）；sql:549（menuStyle 种子 'default'）；index.html:332-338（toggleMenu 写 nav-style=topnav 后 reload）；grep csChatEntry index-topnav.html 命中数 0。
+
+R-13 【一般】把引导写进 index.js 即越界，且 topnav 缓存版本不刷新
+- 结论：static/ruoyi/index.js 是 index.html 与 index-topnav.html 共用的物理文件，但两页引用的 query 版本不同。引导若落在 index.js 就会在 topnav 页也执行（那里没有 #csChatEntry，步骤 5 必降级），而 topnav 的旧 query 不刷新缓存，灰度期同一文件在两页表现不一致。
+- 证据：index.html:287（/ruoyi/index.js?v=20261113）；index-topnav.html:338（/ruoyi/index.js?v=20201208）。
+- 建议边界：只落 index.html 内联，或新增独立文件并带 ?v=；diff 出现 index.js / index-topnav.html / ShiroConfig.java 即为越界。附带一条：index-topnav.html:340 还加载 static/js/resize-tabs.js，它会对 #side-menu 里的项做"复制 outerHTML 并隐藏原元素"的重排（resize-tabs.js 末行 $("#navMenu").resizeTabs({tabParentSelector:"#side-menu"})），若未来扩展到 topnav，步骤 1 的 selector 命中集会随宽度抖动——本次范围不涉及，仅备案。
+
+R-14 【一般】node --check 无法证明 ES5 契约，AC-07 的静态门禁目前是空的
+- 结论：实测 node --check 对含 const/let/箭头函数/模板字符串/扩展运算符的文件返回 exit 0——它只校验语法合法性，不校验语言级别。仓库自身脚本基线确为 ES5（grep const|let|class|=>|反引号 在 common.js/ry-ui.js/cs-chat.js/index.js 零命中），但契约里的"ES5 语法"没有可执行验证手段。
+- 证据：本次在 /tmp 用 es6probe.js 实跑 node --check，exit 0；上述 grep 结果。
+- 建议边界：换成可复核断言，例如对引导文件执行 grep -nE '(^|[^A-Za-z_$.])(const|let|class)[ (]|=>|`|\.\.\.|\bObject\.assign\b|\bPromise\b' 期望零命中，或 npx es-check es5。placement 只用 getBoundingClientRect/offset/outerWidth，未见兼容性存疑的新 API，方向 4 的这部分结论是安全的。
+
+R-15 【一般】步骤 6 的降级前提要写准；步骤 5 的隐藏源是客服面板
+- 结论：tagsView 默认 true（后端默认值与 SQL 种子一致），所以步骤 6 并非"必然降级"，只在参数被关闭或宽度 ≤768px 时降级；契约表述应区分这两个原因，否则一条用例混两种根因，失败时无法定位。反向的真风险是开着客服面板手动重播时，#csChatEntry 处于 hide，步骤 5 必降级。
+- 证据：SysIndexController.java:60（Convert.toBool(..., true)）；sql:551（'true'）；index.html:249（th:classappend hide）+ bootstrap.min.css .hide{display:none（important）}；index.html:556,562-563（面板 open 时 hide、end 时 show）。
+
+R-16 【一般】PII 与转义面很小，但要守住三条
+- 结论：引导不需要读任何用户数据，状态值限定 done|skip|mute 三枚举即天然无 PII。风险点只剩三条：文案里不要用真实账号做示例；若步骤文案取自后端菜单名必须过 escapeHtml；新增静态文件是公网可读的，不能带域名/密钥。另外 /ruoyi/** 已在 anon 列表，新增 js/css 无需改 Shiro，diff 里出现 ShiroConfig.java 就是越界。
+- 证据：index.html:45（渲染 user.loginName）、220（user.userName）；ry-ui.js:1797-1801（$.common.escapeHtml）；ShiroConfig.java:293（/ruoyi/** anon）；/index 不在 anon 列表（走默认认证过滤器），故无后端改动这一点成立。
+
+========================================
+二、补充/修正测试用例（只补契约未覆盖部分）
+========================================
+说明：TC-01～TC-14 的文档不在我的允许读取范围内，且 docs/ai/runs/ 下目前只有 task-001，故以下按任务简报给出的契约推导，字段沿用"关联 AC / 前置 / 步骤 / 期望 / 验证方式"。若与既有字段名不一致，请在落盘时对齐。
+
+TC-15｜AC-06｜初始密码提醒与引导共存
+前置：sys.account.initPasswordModify=1 且当前账号 pwd_update_date 为 null；ruoyi.userGuide.state 为空。
+步骤：登录后进入 /index，观察引导与"您的密码还是初始密码"对话框。
+期望：二者不同时抢焦点；用户能点到 confirm 的确认/取消，或引导明确让位于该对话框；无遮罩压住按钮的情况。
+验证：手工断言"点击 confirm 确认有响应"+ 截图。
+
+TC-16｜AC-05｜≤1000px 宽时手动重播入口可达
+前置：完成一次引导使 state=done；窗口宽 1000px 及以下。
+步骤：查看顶部 #userGuideEntry 是否存在且可点。
+期望：入口仍在（不在 .welcome-message 内），或按契约书面声明此宽度不提供入口。
+验证：控制台 $("#userGuideEntry").is(":visible") 返回 true，或核对文档限制条目。
+
+TC-17｜AC-06｜媒体查询导致的 display:none 也走降级
+前置：窗口宽 1000px 以下（.welcome-message 被隐藏），state 为空。
+步骤：自动播放走到步骤 3、4。
+期望：隐藏高亮、气泡居中，不在左上角画出零尺寸或错位的洞。
+验证：控制台断言 $("#ugHole").css("width") 为 0/auto 或 #ugHole 处于隐藏态，且 #ugTip 居中；关键断言是实现是否用 :visible 而非 length。
+
+TC-18｜AC-06｜窄屏 <769px 的整体策略
+前置：窗口宽 768px 以下，state 为空。
+步骤：登录后进入 /index 并等到 window.load 之后。
+期望：按契约执行（建议不自动播放，或 6 步全部居中降级），不出现指向已消失元素的洞。
+验证：手工断言 + 截图；记录该场景下步骤 1/2/6 的 target 均为不可见。
+
+TC-19｜AC-06｜localStorage 不可用时引导自身不报错（替代无痕模式验证）
+前置：控制台覆写 Storage.prototype.getItem 与 setItem 为抛异常，再触发引导逻辑。
+步骤：手动重播并走完三种结束路径。
+期望：引导正常播放与关闭，无未捕获异常；仅"不再提示"无法持久化。
+验证：控制台无 error；引导结束后三个节点被移除。禁止用无痕窗口作为本条证据（理由见 R-04）。
+
+TC-20｜AC-04/AC-07｜结束路径无残留
+前置：分别以 完成 / 跳过 / Esc 三种方式结束引导。
+步骤：每次结束后检查节点与监听器。
+期望：#ugMask/#ugHole/#ugTip 及其 style/wrapper 全部移除；document 上无残留 keydown；#csChatEntry、#noticeCloseBtn、#csChatCloseBtn 未被误删；随后点击侧栏菜单、页签、客服球均正常。
+验证：控制台 length 断言 + 实际点一次菜单与一次客服球。
+
+TC-21｜AC-06｜resize 与侧栏折叠期间几何不失准
+前置：引导停在步骤 2。
+步骤：拖动窗口宽度跨 1000px/769px，以及点一次左上角 .navbar-minimalize 折叠菜单。
+期望：洞重算或降级，不留在旧位置；动画中间态（#side-menu 正 fadeIn）不产生错位高亮。
+验证：手工断言 + 截图。
+
+TC-22｜AC-05/AC-06｜客服面板开启时重播
+前置：点开在线客服面板（#csChatEntry 此时被 hide）。
+步骤：从顶部入口手动重播并走到步骤 5。
+期望：步骤 5 隐藏高亮、气泡居中降级，文案仍完整。
+验证：控制台 $("#csChatEntry").is(":visible") 为 false 时 #ugHole 未指向底部球位置。
+
+TC-23｜AC-06｜关闭页签参数时仅步骤 6 降级
+前置：sys.index.tagsView 置 false；桌面宽度 ≥1100px。
+步骤：完整走完 6 步。
+期望：步骤 1～5 正常高亮，仅步骤 6 居中降级；不因 .content-tabs 的 display:none 报错。
+验证：手工逐步截图，确认只有第 6 步降级。
+
+TC-24｜AC-02｜步骤 3 文案与实际交互一致
+期望：文案为"鼠标移到「消息」查看公告列表"一类悬停表述，不写"点击展开"。
+验证：核对文案；依据是 data-hover 无脚本处理器、实际由 .nav>li:hover .dropdown-menu 生效（R-07）。
+
+TC-25｜AC-07｜ES5 门禁可执行化
+期望：对引导代码执行 R-14 给出的 grep（或 es-check es5）零命中；node --check 通过仅作为附加信息，不作为 ES5 证据。
+验证：粘贴命令与实际输出到测试文档。
+
+========================================
+三、环节 3 审查核查清单（逐条打勾）
+========================================
+契约一致性
+[ ] 状态键严格为 ruoyi.userGuide.state，取值只出现 done|skip|mute，且读值用"空值才自动播放"，未把 undefined/null/空串当已完成
+[ ] 三个节点 id 恰为 #ugMask/#ugHole/#ugTip，z-index 恰为 19900000/19900001/19900002，无其它自造 z-index
+[ ] 6 步 target 选择器与顺序完全按契约，未擅自替换成其它选择器
+[ ] 步骤 3 文案为悬停表述（TC-24）
+[ ] 手动重播无视 done|skip|mute，且入口不在 .welcome-message 内（R-02）
+[ ] 前进/后退/首末步按钮态按契约（禁用而非隐藏）
+
+可见性与降级
+[ ] target 判定用 :visible 或 rect 宽高，而非仅 length（R-03）
+[ ] 降级路径覆盖"媒体查询隐藏""slimScroll 裁切/滚动""fadeIn 动画中间态"三种（R-05/R-06/R-08）
+[ ] offset() 返回 {top:0,left:0} 时不会渲染出左上角的洞（R-03）
+
+越界检查（diff 文件清单）
+[ ] 改动仅落在 index.html（或其独占的新建 static/ruoyi 文件，带 ?v=）
+[ ] 未改 static/ruoyi/index.js（该文件与 index-topnav.html 共用，改了就是越界，R-13）
+[ ] 未改 index-topnav.html、ShiroConfig.java、SysIndexController.java、任何 .java、任何 SQL
+[ ] 未新增 npm/构建链依赖，未引入第三方库
+[ ] 未修改既有 AC 或需求文档结论
+
+异常路径
+[ ] 引导自带 try/catch 的存储封装，未复用全局 storage（common.js:438 无 try/catch，R-04）
+[ ] 与既有 layer.confirm 的共存策略已实现或已书面声明（R-01）
+[ ] keydown 绑在 document 且 close() 中 off；未用 return false 干扰 index.js:571 的既有 Esc 处理（R-09）
+[ ] close() 幂等（重复调用不报错），且未误删 #noticeCloseBtn/#csChatCloseBtn（R-10）
+[ ] 遮罩拦截点击，hole 未设 pointer-events:none（R-08）
+
+安全与数据
+[ ] 文案无真实账号（不出现 admin），无示例 URL 携带 token/session
+[ ] localStorage 只写状态枚举，未写入 loginName、菜单文本、URL 参数
+[ ] 若步骤文案引用后端菜单名，已过 $.common.escapeHtml（ry-ui.js:1797）
+[ ] 新增 static/ruoyi 文件内无域名/密钥（该路径 anon 公网可读，R-16）
+
+语法基线
+[ ] grep ES5 门禁零命中，或有 es-check es5 输出（R-14）
+[ ] 字符串拼接与函数声明风格与 cs-chat.js 一致，注释为中文单行
+
+无回归面
+[ ] 引导结束后菜单点击、页签新建/关闭、客服球、公告列表、锁屏/全屏、主题切换逐项实测一次正常（重点 index.js:269-336、index.html:537 链路）
+[ ] 首屏 iframe 懒加载未被打断：tabActive() 仍先于/独立于引导执行，#content-main 内 iframe 有 src
+[ ] 未改变 index.html:290 window.history.forward(1) 与 :359 ready 回调的既有语句顺序
+[ ] topnav 与移动端行为与基线一致（仅"无引导"，无新增报错，R-12）
+
+========================================
+四、我未验证的内容与原因
+========================================
+1. 未读甲的任何代码、未读 TC-01～TC-14 与 AC 原文：不在允许读取范围，且 docs/ai/runs/ 下尚无 task-002 目录；因此第二节的用例是"契约推导 + 去重靠语义判断"，若与既有用例编号重叠请合并。
+2. 未运行应用、未做浏览器 E2E、未截图：任务明确非目标，且我未启动任何服务。所有 DOM/渲染结论来自源码与打包后的静态资源实测（CSS 规则、jQuery offset 实现、layer zIndex），不是浏览器里的实际像素表现。
+3. 未验证"初始密码对话框是否真的压住引导按钮"：这依赖 layer 的 DOM 结构与实测渲染顺序，我只证明了层级数值关系与必弹条件，需要主控在验收阶段用真实浏览器确认。
+4. 未验证 slimScroll/metisMenu 在滚动后对 offset() 的实际影响：仅从代码结构与 CSS 定位推断，未实测。
+5. 未跑 Maven 构建、未连数据库、未执行任何 SQL：任务明确非目标；"无后端改动"的结论是静态推断（/index 走默认认证、/ruoyi/** 已 anon），构建通过与否需你那边验证。
+6. 未验证真实无痕模式行为：见 R-04，我认为这个验证方式本身无效并已给出替代方案，未做实验。
+[payload] {"taskId":"task_4628f9126bb1","dispatchId":"ctx_dc70ab1fbde7","outcome":"succeeded"}

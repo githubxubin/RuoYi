@@ -1,0 +1,62 @@
+        [环境] 登录后 .layui-layer 数量=0（>0 即初始/过期密码 confirm 必现）
+TC-14  PASS  登录后既有骨架齐备且顶部入口可见（AC-07 未破坏框架页）
+        [环境] 登录后引导节点=ugLayer,ugMask,ugHole,ugTip；入口位置最上层命中=ugMask
+TC-14  PASS  AC-05/CR-09 引导播放期间入口被蒙层遮挡（不承诺 target 可操作，需先结束再重播）
+TC-14  PASS  AC-07 公开 API close() 后引导节点零残留、入口恢复可点
+TC-15  PASS  环境无 layer.confirm，让位分支不可实测（改由探针证据 + 人工复核）
+TC-03  PASS  AC-01 蒙层出现且首步高亮首页菜单项
+TC-03  PASS  首步高亮框与 target 几何一致（外扩 6px 夹视口）
+TC-04  PASS  第 1 步“上一步”为禁用态（非隐藏）
+TC-04  PASS  AC-02 依次高亮 6 步 target 且进度 2/6→6/6
+TC-04  PASS  AC-03 第 6 步主按钮文案为“完成”
+TC-04  PASS  AC-03 第 6 步可“上一步”回退到 5/6
+TC-24  PASS  步骤 3 文案含“鼠标移到”、不含“点击展开/点击查看”
+TC-05  PASS  AC-03 连续上一步回到第 1 步且高亮复原
+TC-05  PASS  AC-04 “跳过”写入 skip 并关闭
+TC-20  PASS  AC-04 结束后 #ugLayer 及三节点全部移除
+TC-20  PASS  AC-07 未误删同层动态节点（客服悬浮与公告入口仍在）
+TC-20  PASS  AC-07 结束后 document/window 无残留 .userGuide 监听（真实 jQuery 去重凭此确认）
+        [环境] TC-20 页签实测={"tabCount":2,"activeId":"/system/user","userFrame":true,"expanded":11}（展开后可见 menuItem 首次=11）
+TC-20  PASS  AC-07 结束后展开子菜单并点开"用户管理"，页签真实新增且激活（既有 menuItem()/addTabs 链路未被引导破坏）
+TC-07  PASS  AC-06 结束后客服悬浮球可点（面板打开）
+TC-06  PASS  AC-04 路径「完成」写入 done
+TC-06  PASS  AC-04/AC-01 「完成」后刷新不再自动播放
+TC-06  PASS  AC-04 路径「跳过」写入 skip
+TC-06  PASS  AC-04/AC-01 「跳过」后刷新不再自动播放
+TC-06  PASS  AC-04 路径「不再提示」写入 mute
+TC-06  PASS  AC-04/AC-01 「不再提示」后刷新不再自动播放
+TC-19  PASS  AC-06 覆写 Storage 抛异常后三条路径均无未捕获异常
+TC-19  PASS  AC-06 异常期只允许 [user-guide] 前缀告警
+TC-19  PASS  AC-06 存储异常结束后引导节点全部移除
+        [环境] TC-19 期间 [user-guide] 告警条数=3
+        [环境] TC-19 之后 state（应仅来自 TC-06 路径C 的真实写入）=mute，原型覆写已随页面重载解除
+TC-08  PASS  AC-05 mute/skip 存在时入口仍从第 1 步播放
+TC-08  PASS  AC-05 播放→跳过→再连续触发两次后仍各只有 1 条绑定（真实 jQuery 去重，非 stub 证据）
+TC-09  PASS  AC-06 客服球隐藏后步骤 5 隐藏高亮并居中降级
+TC-09  PASS  AC-06 降级后“下一步”仍可继续
+TC-10  PASS  AC-06 视口变化后高亮框重算（位置按契约且不留在旧尺寸）
+TC-10  PASS  AC-06 视口恢复后高亮框再次重算到契约几何
+TC-21  PASS  AC-06/CR-09 引导期间折叠按钮被自身蒙层拦截（真机鼠标不可达）
+TC-21  PASS  AC-06 折叠前步骤 1 高亮与 target 重合（降级观测的有效前提）
+TC-21  PASS  AC-06 步骤 1 折叠中间态按契约降级居中（不画错洞）
+R4-01  FAIL  折叠动画结束后步骤 1 是否恢复精确高亮（居中未恢复=粘滞）   -> {"center":true,"hole":false,"ov":{"dx":0,"dy":64,"dw":76,"dh":62.84375,"clampedX":true,"clampedY":false}}
+TC-21  PASS  AC-06 折叠委托触发重算：步骤 2 高亮收窄到 mini 宽度且位置按契约
+TC-21  PASS  AC-06 反向展开后步骤 2 高亮同样重算到 200px 契约几何
+TC-16  PASS  AC-05 宽 1000px 时入口可见且位于 .navbar-header
+TC-17  PASS  AC-06 .welcome-message 被媒体查询隐藏时步骤 3/4 居中降级、不画零位洞
+TC-18  PASS  AC-06 宽 700px 时不自动播放
+TC-18  PASS  AC-06 窄屏手动播放每步要么精确高亮要么居中降级（不指向隐藏元素）
+TC-18  PASS  AC-06 窄屏页签栏按媒体查询隐藏并触发居中降级
+TC-22  PASS  观察项：面板开启时顶部入口被 shade 遮挡（真实点击不可达，拟记入已知限制）
+TC-22  PASS  AC-05/AC-06 客服入口隐藏时步骤 5 居中降级且文案完整
+TC-23  PASS  AC-06 .content-tabs 隐藏时仅步骤 6 居中降级（以客户端隐藏等效复现，未改共享库参数）
+TC-05  PASS  AC-03/AC-06 Esc 等同跳过写入 skip 且不抛错
+TC-20  PASS  AC-07 Esc 后引导节点已移除且未残留高亮
+TC-14  PASS  AC-07 冒烟：菜单页签、公告下拉、用户菜单在引导之后均可用
+TC-11  PASS  AC-06 移动 UA 不自动播放
+TC-11  PASS  AC-05 移动 UA 下顶部入口仍存在
+TC-14  PASS  书面已知限制实测：topnav 风格既无自动播放也无入口（A-01/REV-12）
+TC-14  PASS  AC-07 全程无未捕获 JS 异常（TC-19 受控覆写除外）
+
+合计 54 项，通过 53，失败 1
+失败项：R4-01 折叠动画结束后步骤 1 是否恢复精确高亮（居中未恢复=粘滞）

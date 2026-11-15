@@ -1,0 +1,166 @@
+Delivery delivery_4497b63d7c87
+msg_edea0d8274ed [worker_done] from=term_c074ec9d-87a7-4e62-b548-fa5c7b06ea3d
+[subject]
+  CR-1 二轮审查：CR-01~CR-12 全部落实，无新增阻断与严重；A/C/D/E 可接受，B 建议改配色，新发现 3 一般+3 建议
+[body]
+  【三句话摘要】我只读审查了集成树里的 user-guide.js(386)、user-guide.css(52)、index.html(9 插入)、check-user-guide.mjs(383)，并对照 02 契约与 contract-amendments-CR1.md 逐条核验，未改任何文件、未跑任何构建或脚本。结论是 CR-01～CR-12 全部真实落实、首轮的 16 条发现里 13 条已关闭、3 条部分关闭（都只欠文档记录不欠代码），A/C/D/E 四项可按现状接受，唯一建议实改的是 B 的入口配色，另有 3 条一般级问题（其中 2 条属断言脚本的鉴别力与覆盖面，不是代码缺陷）。剩下需要判定的是 B/N-01/N-02/N-03 是否在本次收口，以及 02/08 文档是否补上 R-12/R-15 的书面限制。
+  
+  ========================================
+  一、首轮 REV-01～REV-16 逐条闭合
+  ========================================
+  （首轮编号 R-xx，即 07-review-report.md 里的对应项；行号为集成树真实行号）
+  
+  REV-01 初始密码弹层与引导同屏【已关闭】CR-03
+    代码：user-guide.js:29-32（.layui-layer / 12 次 / 500ms 三常量）、:334-348 ugAutoAttempt、:351-354 ugPlay 入口清重试计时器。
+    时序也已修正：$.userGuide.auto() 落在最后一个 ready 回调（index.html:581-584），晚于同页 :387-398 的 layer.confirm 创建，所以闸门检查时弹层已在 DOM 里，不是检查了个空。
+    断言：check-user-guide.mjs:121-123（三常量取值）、:251-275（无弹层播出 / 有弹层不播且只排一个 500ms 重试 / 上限恰 12 次 / 放弃时不写标记 / 放弃后同会话不再尝试 / 弹层关闭后的重试会播出）。六条都有鉴别力。
+  
+  REV-02 ≤1000px 时入口随 .welcome-message 消失【已关闭】CR-02
+    代码：index.html:200 入口作为 .navbar-header 第二个 a；user-guide.css:8-10 样式外置；无内联 style。
+    我核实了修复确实成立：隐藏规则只命中 .welcome-message（style.min.css 内 @media(max-width:1000px){.welcome-message{display:none}}），.navbar-header 在 bootstrap.min.css 只有 float/margin，不含 display 规则，故 1000px 以下入口仍可见。
+    断言：mjs:140-146 五条（在 navbar-header 内、恰两个 a、不在 welcome 内、用 class 不用内联、折叠按钮原行逐字未变）。
+  
+  REV-03 jQuery offset 对隐藏元素静默返回 0 值【已关闭】CR-04
+    代码：user-guide.js:230-246，三重判定依次是 length（:232）、is(':visible')（:232）、getBoundingClientRect 的宽高均大于 0（:242），并对 rect 读取加了 try/catch（:236-241）。
+    额外认可：:242 写成非(rect.width>0) 的形式，对只返回 left/right/top/bottom、没有 width 的旧引擎也会得到 undefined 比较为假 → 同样走降级，方向是安全的。
+    断言：mjs:292-305 四条（可见有尺寸返回原矩形、is visible 不成立返回 null、宽 0 返回 null、高 0 返回 null）加 :305 目标不存在返回 null。
+  
+  REV-04 storage 无 try/catch 且无痕验证方式无效【已关闭】CR-06
+    代码：user-guide.js:91-113 私有 ugReadState/ugWriteState 各自包 try/catch，异常时 ugStorageBroken + ugMemState 内存降级（:78-79），:115-120 统一 [user-guide] 前缀日志。全文未引用全局 storage。
+    断言方式已按我的建议改掉：mjs:218-227 用 env.broken 让 getItem/setItem 抛 SecurityError/QuotaExceeded，再于 :366-376 断言"仍自动播放一次 / 同会话不重复弹出 / finish 不抛错且只摘 #ugLayer / state() 返回内存标记"。这正是定点验证，不是开无痕窗口。
+    一处需你修正我的原话：我首轮 TC-19 写的期望是"控制台无 error"，user-guide.js:111 走的是 console.error 级别的设计内告警，该期望会误判失败。请把 TC-19 的期望改成"无非 [user-guide] 前缀的未捕获异常"。
+  
+  REV-05 步骤 2 高亮 #side-menu 几何不成立【已关闭】CR-01
+    代码：user-guide.js:43 目标改为 nav.navbar-static-side。
+    成立理由我复核过：style.min.css 里 .navbar-static-side{position:fixed;width:200px;z-index:2001;height:100%}，即它是视口对齐的整条侧栏容器，不是被 slimScroll 裁切的长 ul（index.js:13-17 只作用于内层 .sidebar-collapse），mini 风格下宽度变 70px 也是同一个 fixed 盒。另 user-guide.js:266-269 把洞夹进取口尺寸，我担心的溢出内容区也被这层 clamp 挡住了。
+    断言：mjs:22（target 逐字）。
+  
+  REV-06 窄屏 load 时序与 769 阈值【已关闭】CR-04，但留一条尾巴见 N-02
+    代码：user-guide.js:25-27（UG_AUTO_MIN_WIDTH=769 与 UA 表）、:122-133 ugIsMobile、:335 在 ugAutoAttempt 首行拦截；另 :198-202 新增 resize/scroll 重算，比我原建议多做了一步。
+    断言：mjs:124（769 与 index.js:51 同口径）、:278-288（769 播放 / 768 不播 / 四个移动 UA 均不播）。
+  
+  REV-07 步骤 3 文案应为悬停【已关闭】CR-05
+    代码：user-guide.js:51"鼠标移到「消息」可查看公告列表，点开后可用"全部已读"一次清空。"
+    断言：mjs:95-96 双向（必须含"鼠标移到"，且必须不含 点击查看/点击展开/点开可查看）。措辞与 index.html:205 的 data-hover 语义、style.min.css 的 .nav>li:hover .dropdown-menu 一致。
+  
+  REV-08 遮罩点击穿透竞态【已关闭】CR-09
+    代码：user-guide.css:13 蒙层全屏 fixed、无 pointer-events；:19 高亮框也未放行指针事件；user-guide.js 全文未出现 pointerEvents。
+    我另外确认口径与既有一致：layer 自带 CSS 里 .layui-layer-shade,.layui-layer{position:fixed;pointer-events:auto}，即 layer 也依赖默认可命中，不靠 pointer-events。
+    断言：mjs:163（对 css+src 全文正则零命中，比只查 css 严格）、:164 全屏覆盖、:165 蒙层未绑点击推进。
+  
+  REV-09 Esc 与 index.js:571 既有监听共存【已关闭】CR-07
+    代码：user-guide.js:193-197 绑在 $(document) 的 keydown.userGuide，回调体只有 ugFinish 调用，无 return false、无 stopPropagation、无 preventDefault；:374-375 close 里 off document 与 window 的 .userGuide。
+    入口绑定用的是另一个命名空间 .userGuideEntry（:319），我核对了 jQuery 3.7.1 的命名空间匹配是整段 token（正则形如 (^|\.)userGuide(\.|$)），userGuideEntry 不会被 .userGuide 命中，加上入口绑在自身元素而非 document，双重安全。故重播能力不会被 close 摘掉。
+    断言：mjs:325、:329-330、:335-336、:341（close 后归零、重播后重新绑回 1 条）。:337 那条是恒真项，见下面 C 与 N-01 之外的说明。
+  
+  REV-10 close 需可枚举且无误删【已关闭】CR-08
+    代码：user-guide.js:136-165 单 wrapper，:376 唯一的 remove 且只针对 #ugLayer，:371-377 复位 ugStep/ugLayerTries 与两组命名空间，重复调用不报错（对空集合 remove 是 no-op）。:150-154 的按钮、:143 的气泡全部在 wrapper 内。
+    我还核过 :139 是 append 到 body 末位，是 #wrapper(index.html:22) 与 #csChatEntry(index.html:534) 的兄弟，不存在被祖先裁切或层叠降级。
+    断言：mjs:334（removed 集合恰为 removed:#ugLayer 这一项，若写成宽泛选择器或用 body 级 empty 都会失败或抛错）、:344 重复 close、:162 wrapper 不建层叠上下文。
+  
+  REV-11 层级数值余量（正面结论，保持）【已关闭】
+    代码：user-guide.js:14-16 常量，:159-161 由 JS 内联落地，user-guide.css 全文不出现 z-index。断言 mjs:113-119 既查等值又查 大于 19891099 且三者递增；:160 反向断言 CSS 不重复设置，层级是单点来源。这条把"两处数值漂移"的隐患彻底关掉了，做法比我建议的更好。
+  
+  REV-12 topnav 与移动端无引导无入口 = 已知限制【部分关闭，只欠文档】
+    代码侧已正确划界：index.html 独占接线（:18/:200/:533/:581-584），mjs:128 反向断言共用的 static/ruoyi/index.js 未被污染，index-topnav.html 零改动。
+    未关闭的是书面记录：用户若在左侧风格点了"不再提示"（state=mute），切到顶部导航风格后既不会自动播放也没有入口可解除。02/08 文档不在我的读取范围，我无法确认这条已写进"已知限制"。请在 G3 前确认，补一行即可，不建议扩大范围去改 topnav。
+  
+  REV-13 不得写进共用 index.js 且引用要带版本号【已关闭】CR-11
+    代码：index.html:18 与 :533 均为 ?v=4.8.3；引导逻辑没有一行落在 index.js。断言：mjs:128、:130、:149-151（还核了 user-guide.js 晚于 index.js 加载、common.js 仍晚于 ry-ui.js）。
+  
+  REV-14 node --check 不能证明 ES5【已关闭】CR-10
+    代码：mjs:33 的正则与我首轮给的形式一致，:135-137 对 user-guide.js 源码做零命中断言，node --check 退为附加信息。
+    我独立复核了这个正则不会误报本文件：:141-152 的 HTML 字符串里虽有 class=，但后面跟等号，不满足 class 后接空白或左括号的要求；反引号、扩展运算符、Object.assign、Promise 在 src 中确实不存在（顺带 mjs:175 自己用了 Object.assign，但那是 .mjs 测试文件、不在 ES5 断言范围内，处理正确）。
+  
+  REV-15 步骤 6 降级前提要分根因【部分关闭】
+    代码侧天然覆盖两种原因：tagsView=false 时 index.html:251 加 .hide（bootstrap.min.css 的 display:none 带 important），窄屏时 style.min.css 的 @media(max-width:768px){.content-tabs{display:none}}，两者都会被 user-guide.js:232 的 is(':visible') 捕获并走 :256-260 居中降级；:242 分别判宽判高，理论上还能区分零宽与零高。
+    未确认的是 04-test-cases.md 是否把"配置关闭页签"与"窄屏"写成两条独立用例（不在我读取范围）。另外我要更正首轮的一处表述：契约并非"步骤 6 必然降级"，tagsView 种子是 true（sql:551、SysIndexController.java:60 默认 true），默认桌面下步骤 6 正常高亮。
+  
+  REV-16 PII 与越界面【已关闭】CR-12
+    代码：user-guide.js 无任何后端请求、文案全为字面量常量（:35-72）、存储只写三枚举且有白名单（:87-89 与 :361-366）；mjs:131（src+css 不含 admin/ry）、:132（无协议/域名/密钥字样）、:133（无 ajax/get/post/load）、:134 与 :354-355（非法 mode 不落盘）。git diff --stat 只有 index.html 一个文件、9 插入 0 删除，无 .java、无 SQL、无 ShiroConfig，越界面为零。
+  
+  小结：13 已关闭 / 3 部分关闭（REV-12、REV-15 欠文档，REV-15 代码已到位）。没有一条是未关闭。
+  
+  ========================================
+  二、A～E 逐条结论
+  ========================================
+  
+  A｜position:static 的 wrapper 是否等价满足契约 —— 等价满足，不需要改回三节点各挂 body。
+    1) #ugLayer{position:static}（user-guide.css:5）不创建层叠上下文：static 定位元素的 z-index 无效，且该块内无 transform/opacity/filter/will-change（我核过 user-guide.css 全文这几个属性一次都没出现）。因此 #ugMask/#ugHole/#ugTip 的内联 19900000/19900001/19900002（user-guide.js:159-161）直接参与根层叠上下文比较，等价于它们各自挂在 body 上。
+    2) fixed 的包含块仍是视口：我在实际加载的三份 CSS（style.min.css/skins.css/ry-ui.css）里查过 body、#wrapper、.gray-bg 及 body 的各状态类，没有一条给它们加 transform/filter/will-change/opacity，所以不会出现 fixed 退化为相对某祖先定位的经典坑。
+    3) 与既有固定定位容器的比较关系，两种情形都赢：.navbar-static-side 的 z-index:2001 与 .navbar-static-top 的 z-index:1000（bootstrap.min.css）都是 body 直系子树里的定位元素，与引导同处根上下文，数值差五个数量级；而 #wrapper 无 z-index，即使它成上下文也是按 level 0 原子绘制，19900000 仍高于其内部一切。客服悬浮球 19891099（index.html:534）与 layer 基址 19891014 及其自增值同样被压住。结论：覆盖关系成立且余量充足。
+    4) 唯一脆弱点是 css:5 这一行本身。甲已在 :4 写了注释、mjs:162 也加了断言，方向对。但该断言的正则关键词不全，见 N-01。
+  
+  B｜.ug-entry 的蓝底白字是否安全、是否该沿用既有口径 —— 可读性安全，但配色口径不一致，建议改（一般，不阻断）。
+    先给一个会改变结论的事实核对：顶栏底色是随皮肤变的，不是恒定值。skins.css:16（.navbar, .skin-blue .navbar{background-color:#3c8dbc}）、:194（.skin-green .navbar #00a65a）、以及 red #dd4b39 / yellow #f39c12 / purple #605ca8；sys.index.skinName 种子是 skin-blue（sql:542），管理员可在 :232 的"切换主题"里改。所以甲在 css:7 写的理由"自带底色以适配任意主题皮肤"动机是成立的，我不同意它的结论。
+    可读性上确实安全：.ug-entry 自身是 (0,1,0) 单类选择器，而皮肤规则形如 .skin-green .navbar .nav>li>a，只命中 li 内的 a，不命中 .navbar-header 里的这个 a（index.html:200），不存在被皮肤覆盖或对比度塌陷的情况。
+    问题在一致性：项目既有的顶栏图标按钮口径是"透明底 + 白字 + hover 压暗"，证据是 skins.css:26-28（.skin-blue .navbar .nav>li>a{color:#fff}）、:30-38（hover/active/focus/open 一律 background:rgba(0,0,0,0.1); color:#f6f6f6）、:41-46（.sidebar-toggle 同口径）；相邻的折叠按钮（index.html:197 内联 color:#FFF、无底色）也符合这个口径。现状是一个固定的 #1c7aed 实色贴片压在 #3c8dbc（或 green/red/yellow/purple）上，五种皮肤下会产生五种不同的撞色关系，其中 yellow 与 red 是互补冲突最明显的。
+    建议改法（纯 css、不动结构、不影响任何断言）：.ug-entry 去底色改 color:#fff，.ug-entry:hover,:focus 改 background:rgba(0,0,0,0.1); color:#f6f6f6。这样既与既有口径同构，又天然跟随皮肤，无需再维护第二套蓝。若坚持要更强的可发现性，用 rgba(255,255,255,.16) 这类与皮肤色无关的叠加，而不是硬编码实色。
+    尺寸与对齐我已核过，无需改：.minimalize-styl-2 基线规则是 padding:4px 12px;margin:12px 5px 5px 15px;font-size:14px;float:left（.fixed-nav 的 margin-top:14px 变体不生效，body 无 fixed-nav 类），.ug-entry 用 margin:12px 5px 5px 6px + padding:4px 10px → 上下外边距完全一致、左右留白略紧，垂直对齐没问题；入口总高约 12+4+21+4+5=46 小于 bootstrap.min.css 的 .navbar{min-height:50px}，不会撑破顶栏。
+    图标存在性也已核：font-awesome.min.css 里有 .fa-compass:before{content:"\f14e"}，不是空字形（字体文件内的字形我没验，见第四节）。
+  
+  C｜stub jQuery 的 off 断言能否作为单元级证据 —— 可以接受，但记录时必须限定"证明的是调用形态，不是真实去重"，且其中一条断言无鉴别力。
+    能站住的部分：真实 jQuery 3.7.1 的 event.remove 也是先按空白把多事件串拆成 types，再逐个匹配命名空间，stub 的 String(evt).split(' ')（mjs:192 与 :196）在这个维度上是忠实的，所以 mjs:326（resize 与 scroll 各绑一条）、:329/:330（连续 play 三次后 document 上仍只有 1 条、window 上仍只有 2 条）、:335/:336（close 后归零）、:341（重播后再绑回 1 条）都真实覆盖了 off-before-on 的幂等形态。这已经足够支撑 G2 的"写法正确"结论。
+    偏差方向是保守的：stub 用 h.evt.includes(p)（:197）匹配命名空间，比 jQuery 的整段 token 正则更宽，即 click.userGuideEntry 在 stub 里会被 .userGuide 误伤、在真 jQuery 里不会。这个偏差只会造成误报失败、不会造成误报通过，可以接受。
+    要指出的一处空断言：mjs:337 [AC-05] 入口 click 绑定不随 close 丢失 结构上不可能失败——stub 的 scopeOf（:181）把 #userGuideEntry 单独分桶，而 ugClose 只 off document 与 window（user-guide.js:374-375），bound.entry 永远不会被清。真代码安全是靠"绑在自身元素上"+"命名空间整段匹配不碰撞"这两点，而这两点都不在该断言覆盖范围内。建议改成有鉴别力的形式：让 stub 用单一 handler 表并按 jQuery 的 (^|\.)ns(\.|$) 正则做命名空间匹配，或把入口绑定挪进与 document 同桶来构造反例。
+    真实去重留浏览器确认，可复核断言我给你三条：入口连点两次后 $._data($('#userGuideEntry')[0],'events').click 长度为 1；播放→跳过→再播放两次后 $._data(document,'events').keydown 中 namespace 为 userGuide 的恰 1 条；window 上 resize 与 scroll 各 1 条。
+    另外必须一并记录的证据边界（不属 C 但影响你怎么引用这 138）：mjs 的 lengthOf（:182）默认 exists=1，使 $("#ugLayer").length 恒为真，user-guide.js:138 的创建分支与 :168-186 的按钮绑定在探针里从不执行；:241 又把 ugGo 整体替换掉，ugRender/ugLocate/ugTipXY 全部不跑。详见 N-03。
+  
+  D｜$layer 死字段 —— 定为建议级，不必须改。
+    事实核对与你的判断一致：user-guide.js:137 在 append 之前求值，:158-161 建完节点也没有重取，所以 :164 返回的 layer 字段在"首次创建"路径上是空集合，在"已存在"路径上才是有效集合——同一字段两种语义，确实是潜在误导。
+    但影响面为零，我逐行确认过：grep 本文件内不存在任何 .layer 形式的属性访问；两处调用方（:208、:254）只读 nodes.tip / nodes.mask / nodes.hole；ugEnsureNodes 不在对外 API 上（:379-386 只暴露 init/auto/play/finish/close/state 六个方法，mjs:112 还断言方法数恰为 6），外部无从拿到这个字段。
+    定级：建议级。最小改法二选一，我倾向前者：删掉 :164 的 layer 键（少一个无人读的输出，也消除语义分叉）；或改成与 mask/hole/tip 同口径的 $("#ugLayer") 重取。G3 顺手清掉即可，不该为它单独再走一轮。
+  
+  E｜手动重播不让位 —— 判定为非缺陷、可接受残余风险，理由与契约表述不同；建议只在文档记一句，不改码。
+    核心事实（我在打包源码里实测，不是记忆）：layer 的 Class.pt.config 默认 shade:0.3；shade 节点仅在 config.shade 为真时生成，内联样式为 z-index:(zIndex-1)，其 CSS 是 .layui-layer-shade{position:fixed;top:0;left:0;width:100%;height:100%} 且 pointer-events:auto。因此 index.html:388 的初始密码 layer.confirm 会在 19891013 铺一层满屏可命中遮罩，而 #userGuideEntry 位于 z-index:1000 的 .navbar-static-top 内（index.html:197-200）——confirm 打开期间用户根本点不到入口，点击落在 shade 上且 confirm 的 shadeClose 默认 false 也不会关窗。你描述的"手动重播压住初始密码框"在鼠标路径上不可达，只有绕开 UI（控制台调 $.userGuide.play）才复现得了。
+    所以 CR-03 把闸门只放在自动播放路径，范围既正确又充分，不算漏项。自动路径不需要点击、确实会撞车，这才是闸门要解决的问题，甲也是这么做的。
+    唯一真可达的变体是无遮罩的瞬时提示：layer 的 msg 配置显式 shade:false（打包源码可见），ry-ui.js:434 的 top.layer.load(2,{shade:false}) 同理。此时入口可点、引导蒙层会盖住那条 3 秒提示。后果只是"一时看不见一个 toast"，无数据损失、无操作丢失，建议级，不值得写代码。
+    若你仍想彻底消除，最小改法是在 ugPlay（:350）首行加一条与自动路径同口径的判定，而不是复制重试循环：当存在 .layui-layer 且存在 .layui-layer-shade 时告警并返回，只挡带遮罩的模态、放行 toast。我不建议采纳，因为它给公开 API 引入一条"点了没反应"的静默失败路径，比现状更难向用户解释。建议写入 02 或 08 的一句已知限制："手动重播不避让模态弹窗——模态遮罩本身已阻止该次点击。"
+  
+  ========================================
+  三、新发现
+  ========================================
+  无新增阻断，无新增严重。以下 3 条一般、3 条建议。
+  
+  N-01（一般，断言脚本）mjs:162 的层叠上下文关键词不全，漏 overflow。
+    风险：overflow 不创建层叠上下文，所以现有正则不会报错，但 #ugLayer{overflow:hidden} 会把 .ug-hole 的 box-shadow:0 0 0 9999px 压暗区（user-guide.css:19）整块裁掉——挖孔变全黑或全不暗，功能等价失效而 138 项仍全绿。
+    建议：关键词补上 overflow|contain|isolation|perspective|mix-blend-mode。
+  
+  N-02（一般，代码）折叠动画期间的高亮重算没有触发源，CR-04 的这条降级只闭合了一半。
+    现状：user-guide.js:198-202 只监听 resize 与 scroll。点 .navbar-minimalize 既不触发 window resize 也不触发 window scroll——它只切 body 的 mini-navbar 类并走 fixedSidebar 的 hide 加 fadeIn(500)（index.js:20-27、:110-116、:129-144），侧栏宽度 200 与 70 之间变化全靠 CSS 类驱动。于是引导停在步骤 1 或 2 时，洞会停在旧宽度直到下一次 resize 或切步。
+    影响：视觉瞬时错位，不影响数据、流程与文案（步骤 2 的 target 已是 fixed 容器，本身可正常命中），所以是一般而非严重。我首轮 R-06 提的 resize 确实只解决了一半，这条要补。
+    最小改法（任选一）：给 .navbar-minimalize 加一条 click.userGuide 委托触发 ugLocate（绑在同一命名空间下，close 会自动解绑，零残留）；或在 ugGo 里对 hole 矩形做一次延时重算（约 250ms，覆盖 fadeIn 中段）。不建议加动画监听。
+  
+  N-03（一般，证据边界）138 项里没有一项覆盖渲染层，且原因是两处 stub 设定。
+    结构性成因：mjs:182 的 lengthOf 对普通字符串选择器返回 env.exists 且默认 1，使 user-guide.js:138 的创建分支永不进入，于是 :139-157 的 HTML 拼装与 :168-186 的四个按钮绑定在探针里没跑过一次；mjs:241 替换掉 ugGo，使 :206-216 的 ugRender、:249-276 的 ugLocate、:279-306 的 ugTipXY 全部不跑。
+    因此这些契约点目前没有任何自动化证据：按钮动作语义（跳过写 skip、末步"下一步"变"完成"并写 done）、首步 prev 禁用（:213 与 :218-224）、进度 n/6 文本（:211）、target 不可用时"隐藏高亮 + 气泡居中"的降级表现（:256-260，即 CR-04 要求的前半句在 DOM 上的落实）、placement 五向计算与 :293-304 的四处视口夹取。
+    这些大多不需要浏览器：ugTipXY 是纯函数可直接 p.box.ugTipXY(...) 调用断言；用 fresh({exists:0}) 就能让创建分支跑起来并断言 bound.other 得到 4 个 click 处理器、再驱动 next/skip/mute 检查落盘值；把 ugGo 的替换改成放行一次 ugLocate，即可断 ug-tip--center 的 addClass 分支。
+    处置建议：这不代表 138 项造假，mjs:5 自己也声明了不覆盖渲染与层叠。但 05/06 报告引用这个数字时必须同段列出"未覆盖面"，否则"138/138"很容易被读成"契约全部已验证"。要么补 6 到 10 项纯函数断言，要么在文档里把这几项显式标为"仅浏览器验证"。
+  
+  N-04（建议）UA 判定与项目既有口径分叉，会无谓抑制功能。
+    user-guide.js:26 自建 UG_MOBILE_UA，含 micromessenger 与 harmonyos；项目口径是 ry-ui.js:1774-1776 的 $.common.isMobile()（Android|iPhone|SymbianOS|Windows Phone|iPad|iPod），index.js:51 用它决定是否收起侧栏。后果是微信 PC 内置浏览器（UA 同时含 Windows NT 与 MicroMessenger）会被判移动 → 不自动播放，而该环境侧栏与顶栏完整可见、六步全能高亮。CR-04 只写了"移动 UA"未定口径，所以不算违约。建议改用 $.common.isMobile() 保持与侧栏行为同源，或把这条加宽的理由写进 02。
+  
+  N-05（建议）close() 复位了 ugLayerTries 却没清 ugLayerTimer。
+    user-guide.js:371-377 清了 ugStep 与 ugLayerTries，解绑两组命名空间，但清 ugLayerTimer 只发生在 ugPlay（:351-354）。若通过公开 API $.userGuide.close() 在让位重试待定时关闭，那个 500ms 定时器仍会在若干秒后触发 ugAutoAttempt；此时若标记为空且无弹层，引导会自己弹出来，与"已关闭"的用户预期相悖。触发面窄，修法一行：在 :376 之前补 if (ugLayerTimer) 则 clearTimeout 并置 0。附带说明：stub 的 window.clearTimeout 实现是 timers.length=0（mjs:233）而非按 id 摘除，这条改完 mjs 也测不到，属 N-03 同一类边界。
+  
+  N-06（建议）resize/scroll 重算无节流，且 .ug-hole 带 0.18s 过渡。
+    user-guide.js:253-275 每次事件都跑四次 id 选择器查询加 getBoundingClientRect 加若干 css 写；css:19 又给 left/top/width/height 设了 transition，拖窗口时每帧都被当作新动画起点。仓库既有先例是 static/js/resize-tabs.js 自带 throttle（间隔 1000ms）。我倾向按你们 4.8.3 的既有实践加一个约 100ms 的合并，但请先在真机看是否真的卡顿——不建议凭猜测加复杂度。
+  
+  另附一条与 B 相关的核对性事实，避免后续审查重复踩坑：style.min.css 的 .navbar-static-top{background:#fff} 会被 skins.css（加载顺序在其后，index.html:15-16）同特异度的 .navbar{background-color:#3c8dbc} 覆盖，所以顶栏不是白色。我首轮分析时按白色推过一次，集成树里的实测结论以本段为准。
+  
+  ========================================
+  四、我仍未验证的内容与原因
+  ========================================
+  1. 未执行任何命令：按指示没跑 node --check、node check-user-guide.mjs、ES5 正则复跑、git 写操作与 mvn。你给的 138/138、BUILD SUCCESS、9 插入 0 删除，我做的是静态核对（断言与源码是否对应、契约与代码是否对应、diff 行数是否与 patch 一致），不是复跑；因此"全绿"这件事本身仍依赖你的日志（mvn-compile-integrated.log 我没有打开）。
+  2. 未读 00/01/03/04/05/06/07/08 与 evidence 下的 log/patch 正文：本次只授权 02 第 2 节与 contract-amendments-CR1.md 作契约事实源。所以 AC→DEV→代码→TC 的追踪闭合、TC-15～TC-25 是否已并入、REV-12 的书面已知限制与 REV-15 的用例分根因是否落文档，我无据判定，这三项请在 G3 前由你确认。
+  3. 浏览器实际渲染全部未验证：真实绘制顺序与挖孔观感、.ug-tip--center 的 transform 居中效果、六个 placement 的实测位置、折叠动画期间是否可见错位（N-02）、拖窗口流畅度（N-06）、fadeIn(500) 与 transition 叠加的观感。这些按 02 与 AGENTS.md 归你在集成后验收阶段执行。
+  4. 字体：fa-compass 的 content 码点已在 font-awesome.min.css 核到（\f14e），但 fonts/ 目录里实际打包的 fontawesome-webfont 是否含该字形我没验（4.7 理论上含，未实测）。
+  5. 真实 jQuery 的事件去重与命名空间匹配（C 项）：我给的是断言写法，没有运行。
+  6. 禁用存储的真机行为：mjs 用抛异常模拟，真实浏览器差异（尤其旧 Safari 私密模式的 QuotaExceeded 语义、以及 user-guide.js:94 用的是 window.localStorage 而 index.html 内联块用的是全局 storage 对象）我只做了静态推断。
+  7. Thymeleaf 渲染结果：我读的是模板源文本，页面没有起过。@{/ruoyi/css/user-guide.css?v=4.8.3} 的最终 URL、以及 mjs:140 依赖的 <div class="navbar-header"> 字面量在渲染后是否仍逐字成立（该 div 上没有 th: 属性，我判断成立）——未经渲染确认。
+  8. 未做真实登录、未连数据库、未跑全量回归、未碰 topnav 与真机移动设备（本次范围外）。
+  
+  审查过程只读：集成树与本工作树均未被我修改，git 状态与你派发时一致。
+[payload]
+  {"taskId":"task_33b5f9b33c8c","dispatchId":"ctx_de7abbc88099","outcome":"succeeded"}
+[To give this worker more work: orca orchestration send --to dispatch:ctx_de7abbc88099 --subject "..." --body "..."]

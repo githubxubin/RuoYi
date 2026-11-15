@@ -1,0 +1,52 @@
+/* 用户操作指引（index.html 登录导览：顶部入口、蒙层、挖孔高亮框、气泡） */
+/* 三个节点的层级（19900000/19900001/19900002）由 user-guide.js 内联设置，此处不重复 */
+
+/* 包裹层：只用于整体挂载与摘除，不得创建层叠上下文，否则子节点的绝对层级失效 */
+#ugLayer { position: static; }
+
+/* 顶部栏入口：沿用顶栏图标按钮口径（透明底 + 白字 + hover 压暗），不引入随皮肤撞色的实色块 */
+.ug-entry { float: left; box-sizing: border-box; padding: 4px 10px; margin: 12px 5px 5px 6px; border-radius: 3px; background: transparent; color: #fff; font-size: 14px; line-height: 1.5; text-decoration: none; cursor: pointer; }
+
+.ug-entry:hover, .ug-entry:focus { background: rgba(0, 0, 0, 0.1); color: #f6f6f6; text-decoration: none; }
+
+/* 蒙层拦截点击：引导期间不承诺 target 可操作，故任何子节点都不得放行指针事件 */
+.ug-mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: transparent; }
+
+/* 降级态：高亮框隐藏时由蒙层承担压暗 */
+.ug-mask--dim { background: rgba(15, 20, 30, .55); }
+
+/* 挖孔效果：透明内部 + 2px 描边 + 覆盖整屏的外扩阴影 */
+.ug-hole { position: fixed; box-sizing: border-box; border: 2px solid #4c9aff; border-radius: 4px; background: transparent; box-shadow: 0 0 0 9999px rgba(15, 20, 30, .55), 0 0 0 5px rgba(76, 154, 255, .25); transition: left .18s, top .18s, width .18s, height .18s; }
+
+.ug-tip { position: fixed; box-sizing: border-box; width: 300px; padding: 14px 16px 12px; border-radius: 6px; background: #fff; box-shadow: 0 8px 28px rgba(0, 0, 0, .28); font-size: 13px; color: #333; text-align: left; }
+
+.ug-tip--center { left: 50%; top: 50%; margin: 0; transform: translate(-50%, -50%); }
+
+.ug-tip__title { font-size: 14px; font-weight: 600; color: #1f2d3d; margin-bottom: 6px; }
+
+.ug-tip__text { line-height: 1.7; color: #5a6472; }
+
+.ug-tip__progress { margin-top: 10px; font-size: 12px; color: #98a2b3; }
+
+.ug-tip__actions { margin-top: 10px; padding-top: 10px; border-top: 1px solid #eef1f5; white-space: nowrap; }
+
+.ug-tip__actions-end { float: right; }
+
+.ug-btn { display: inline-block; box-sizing: border-box; height: 26px; line-height: 24px; padding: 0 12px; margin-right: 6px; border: 1px solid #d9dee5; border-radius: 3px; background: #fff; color: #5a6472; font-size: 12px; cursor: pointer; vertical-align: middle; }
+
+.ug-btn:hover { border-color: #b6c1cf; color: #1f2d3d; }
+
+.ug-btn--primary { background: #1c7aed; border-color: #1c7aed; color: #fff; }
+
+.ug-btn--primary:hover { background: #166ad1; border-color: #166ad1; color: #fff; }
+
+/* 文字型动作（跳过、不再提示）不带边框，弱化视觉权重 */
+.ug-btn--text { border-color: transparent; background: transparent; color: #98a2b3; padding: 0 6px; }
+
+.ug-btn--text:hover { border-color: transparent; color: #1c7aed; }
+
+.ug-btn--disabled, .ug-btn[disabled] { cursor: not-allowed; opacity: .5; }
+
+.ug-btn--disabled:hover, .ug-btn[disabled]:hover { border-color: #d9dee5; color: #5a6472; }
+
+.ug-btn--text.ug-btn--disabled:hover, .ug-btn--text[disabled]:hover { color: #98a2b3; }

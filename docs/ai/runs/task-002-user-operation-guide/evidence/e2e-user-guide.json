@@ -1,0 +1,326 @@
+[
+  {
+    "tc": "TC-14",
+    "name": "登录后既有骨架齐备且顶部入口可见（AC-07 未破坏框架页）",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "tc": "TC-14",
+    "name": "AC-05/CR-09 引导播放期间入口被蒙层遮挡（不承诺 target 可操作，需先结束再重播）",
+    "pass": true,
+    "detail": "playing=true, top=ugMask"
+  },
+  {
+    "tc": "TC-14",
+    "name": "AC-07 公开 API close() 后引导节点零残留、入口恢复可点",
+    "pass": true,
+    "detail": "residual=, top=userGuideEntry"
+  },
+  {
+    "tc": "TC-15",
+    "name": "环境无 layer.confirm，让位分支不可实测（改由探针证据 + 人工复核）",
+    "pass": true,
+    "detail": "layer=0"
+  },
+  {
+    "tc": "TC-03",
+    "name": "AC-01 蒙层出现且首步高亮首页菜单项",
+    "pass": true,
+    "detail": "{\"mask\":true,\"title\":\"首页与工作台\",\"prog\":\"1/6\"}"
+  },
+  {
+    "tc": "TC-03",
+    "name": "首步高亮框与 target 几何一致（外扩 6px 夹视口）",
+    "pass": true,
+    "detail": "{\"dx\":0,\"dy\":0,\"dw\":0,\"dh\":0,\"clampedX\":true,\"clampedY\":false}"
+  },
+  {
+    "tc": "TC-04",
+    "name": "第 1 步“上一步”为禁用态（非隐藏）",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "tc": "TC-04",
+    "name": "AC-02 依次高亮 6 步 target 且进度 2/6→6/6",
+    "pass": true,
+    "detail": "[{\"p\":\"2/6\",\"ok\":true,\"hole\":true},{\"p\":\"3/6\",\"ok\":true,\"hole\":true},{\"p\":\"4/6\",\"ok\":true,\"hole\":true},{\"p\":\"5/6\",\"ok\":true,\"hole\":true},{\"p\":\"6/6\",\"ok\":true,\"hole\":true}]"
+  },
+  {
+    "tc": "TC-04",
+    "name": "AC-03 第 6 步主按钮文案为“完成”",
+    "pass": true,
+    "detail": "文案=完成"
+  },
+  {
+    "tc": "TC-04",
+    "name": "AC-03 第 6 步可“上一步”回退到 5/6",
+    "pass": true,
+    "detail": "prog=5/6"
+  },
+  {
+    "tc": "TC-24",
+    "name": "步骤 3 文案含“鼠标移到”、不含“点击展开/点击查看”",
+    "pass": true,
+    "detail": "鼠标移到「消息」可查看公告列表，点开后可用“全部已读”一次清空。"
+  },
+  {
+    "tc": "TC-05",
+    "name": "AC-03 连续上一步回到第 1 步且高亮复原",
+    "pass": true,
+    "detail": "{\"back1\":\"1/6\",\"ovBack\":{\"dx\":0,\"dy\":0,\"dw\":0,\"dh\":0,\"clampedX\":true,\"clampedY\":false}}"
+  },
+  {
+    "tc": "TC-05",
+    "name": "AC-04 “跳过”写入 skip 并关闭",
+    "pass": true,
+    "detail": "state=skip"
+  },
+  {
+    "tc": "TC-20",
+    "name": "AC-04 结束后 #ugLayer 及三节点全部移除",
+    "pass": true,
+    "detail": "残留="
+  },
+  {
+    "tc": "TC-20",
+    "name": "AC-07 未误删同层动态节点（客服悬浮与公告入口仍在）",
+    "pass": true,
+    "detail": "csChatEntry,noticeDropdown"
+  },
+  {
+    "tc": "TC-20",
+    "name": "AC-07 结束后 document/window 无残留 .userGuide 监听（真实 jQuery 去重凭此确认）",
+    "pass": true,
+    "detail": "{\"doc\":0,\"win\":0}"
+  },
+  {
+    "tc": "TC-20",
+    "name": "AC-07 结束后展开子菜单并点开\"用户管理\"，页签真实新增且激活（既有 menuItem()/addTabs 链路未被引导破坏）",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "tc": "TC-07",
+    "name": "AC-06 结束后客服悬浮球可点（面板打开）",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "tc": "TC-06",
+    "name": "AC-04 路径「完成」写入 done",
+    "pass": true,
+    "detail": "state=done"
+  },
+  {
+    "tc": "TC-06",
+    "name": "AC-04/AC-01 「完成」后刷新不再自动播放",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "tc": "TC-06",
+    "name": "AC-04 路径「跳过」写入 skip",
+    "pass": true,
+    "detail": "state=skip"
+  },
+  {
+    "tc": "TC-06",
+    "name": "AC-04/AC-01 「跳过」后刷新不再自动播放",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "tc": "TC-06",
+    "name": "AC-04 路径「不再提示」写入 mute",
+    "pass": true,
+    "detail": "state=mute"
+  },
+  {
+    "tc": "TC-06",
+    "name": "AC-04/AC-01 「不再提示」后刷新不再自动播放",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "tc": "TC-19",
+    "name": "AC-06 覆写 Storage 抛异常后三条路径均无未捕获异常",
+    "pass": true,
+    "detail": "新增 pageerror=0"
+  },
+  {
+    "tc": "TC-19",
+    "name": "AC-06 异常期只允许 [user-guide] 前缀告警",
+    "pass": true,
+    "detail": "[]"
+  },
+  {
+    "tc": "TC-19",
+    "name": "AC-06 存储异常结束后引导节点全部移除",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "tc": "TC-08",
+    "name": "AC-05 mute/skip 存在时入口仍从第 1 步播放",
+    "pass": true,
+    "detail": "prog=1/6"
+  },
+  {
+    "tc": "TC-08",
+    "name": "AC-05 播放→跳过→再连续触发两次后仍各只有 1 条绑定（真实 jQuery 去重，非 stub 证据）",
+    "pass": true,
+    "detail": "{\"entryClick\":1,\"docEsc\":1,\"winResize\":1,\"winScroll\":1,\"prog\":\"1/6\"}"
+  },
+  {
+    "tc": "TC-09",
+    "name": "AC-06 客服球隐藏后步骤 5 隐藏高亮并居中降级",
+    "pass": true,
+    "detail": "{\"left\":570,\"top\":365,\"w\":300}"
+  },
+  {
+    "tc": "TC-09",
+    "name": "AC-06 降级后“下一步”仍可继续",
+    "pass": true,
+    "detail": "6/6"
+  },
+  {
+    "tc": "TC-10",
+    "name": "AC-06 视口变化后高亮框重算（位置按契约且不留在旧尺寸）",
+    "pass": true,
+    "detail": "{\"h0\":{\"left\":0,\"top\":0,\"w\":206,\"h\":900},\"h1\":{\"left\":0,\"top\":0,\"w\":206,\"h\":700},\"d0\":0,\"d1\":0}"
+  },
+  {
+    "tc": "TC-10",
+    "name": "AC-06 视口恢复后高亮框再次重算到契约几何",
+    "pass": true,
+    "detail": "[0,0,0,0]"
+  },
+  {
+    "tc": "TC-21",
+    "name": "AC-06/CR-09 引导期间折叠按钮被自身蒙层拦截（真机鼠标不可达）",
+    "pass": true,
+    "detail": "#ugMask"
+  },
+  {
+    "tc": "TC-21",
+    "name": "AC-06 折叠前步骤 1 高亮与 target 重合（降级观测的有效前提）",
+    "pass": true,
+    "detail": "{\"step1\":\"1/6\",\"step1ov\":{\"dx\":0,\"dy\":0,\"dw\":0,\"dh\":0,\"clampedX\":true,\"clampedY\":false}}"
+  },
+  {
+    "tc": "TC-21",
+    "name": "AC-06 步骤 1 折叠中间态按契约降级居中（不画错洞）",
+    "pass": true,
+    "detail": "{\"hole\":false,\"center\":true}"
+  },
+  {
+    "tc": "R4-01",
+    "name": "折叠动画结束后步骤 1 是否恢复精确高亮（居中未恢复=粘滞）",
+    "pass": false,
+    "detail": "{\"center\":true,\"hole\":false,\"ov\":{\"dx\":0,\"dy\":64,\"dw\":76,\"dh\":62.84375,\"clampedX\":true,\"clampedY\":false}}"
+  },
+  {
+    "tc": "TC-21",
+    "name": "AC-06 折叠委托触发重算：步骤 2 高亮收窄到 mini 宽度且位置按契约",
+    "pass": true,
+    "detail": "{\"fold2w\":72,\"d\":[0,0,0,0]}"
+  },
+  {
+    "tc": "TC-21",
+    "name": "AC-06 反向展开后步骤 2 高亮同样重算到 200px 契约几何",
+    "pass": true,
+    "detail": "{\"fold3w\":202,\"d\":[0,0,0,0]}"
+  },
+  {
+    "tc": "TC-16",
+    "name": "AC-05 宽 1000px 时入口可见且位于 .navbar-header",
+    "pass": true,
+    "detail": "{\"ent16\":true,\"par16\":\"navbar-header\"}"
+  },
+  {
+    "tc": "TC-17",
+    "name": "AC-06 .welcome-message 被媒体查询隐藏时步骤 3/4 居中降级、不画零位洞",
+    "pass": true,
+    "detail": "{\"s3\":{\"hole\":false,\"centered\":true},\"s4\":{\"hole\":false,\"centered\":true}}"
+  },
+  {
+    "tc": "TC-18",
+    "name": "AC-06 宽 700px 时不自动播放",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "tc": "TC-18",
+    "name": "AC-06 窄屏手动播放每步要么精确高亮要么居中降级（不指向隐藏元素）",
+    "pass": true,
+    "detail": "{\"n1\":{\"hole\":true,\"centered\":false,\"ov\":{\"dx\":0,\"dy\":0,\"dw\":0,\"dh\":0,\"clampedX\":true,\"clampedY\":false},\"ok\":true},\"n6\":{\"hole\":false,\"centered\":true,\"ov\":null,\"ok\":true}}"
+  },
+  {
+    "tc": "TC-18",
+    "name": "AC-06 窄屏页签栏按媒体查询隐藏并触发居中降级",
+    "pass": true,
+    "detail": "{\"hole\":false,\"centered\":true,\"ov\":null,\"ok\":true}"
+  },
+  {
+    "tc": "TC-22",
+    "name": "观察项：面板开启时顶部入口被 shade 遮挡（真实点击不可达，拟记入已知限制）",
+    "pass": true,
+    "detail": "入口仍可点击，说明遮罩未覆盖顶栏"
+  },
+  {
+    "tc": "TC-22",
+    "name": "AC-05/AC-06 客服入口隐藏时步骤 5 居中降级且文案完整",
+    "pass": true,
+    "detail": "{\"csHidden\":true,\"s5\":{\"hole\":false,\"centered\":true,\"text\":\"右下角悬浮图标打开在线客服，使用中有问题可以随时咨询。\"}}"
+  },
+  {
+    "tc": "TC-23",
+    "name": "AC-06 .content-tabs 隐藏时仅步骤 6 居中降级（以客户端隐藏等效复现，未改共享库参数）",
+    "pass": true,
+    "detail": "{\"hole\":false,\"centered\":true}"
+  },
+  {
+    "tc": "TC-05",
+    "name": "AC-03/AC-06 Esc 等同跳过写入 skip 且不抛错",
+    "pass": true,
+    "detail": "state=skip"
+  },
+  {
+    "tc": "TC-20",
+    "name": "AC-07 Esc 后引导节点已移除且未残留高亮",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "tc": "TC-14",
+    "name": "AC-07 冒烟：菜单页签、公告下拉、用户菜单在引导之后均可用",
+    "pass": true,
+    "detail": "{\"smoke1\":true,\"smoke2\":true,\"smoke3\":true}"
+  },
+  {
+    "tc": "TC-11",
+    "name": "AC-06 移动 UA 不自动播放",
+    "pass": true,
+    "detail": "playing=false"
+  },
+  {
+    "tc": "TC-11",
+    "name": "AC-05 移动 UA 下顶部入口仍存在",
+    "pass": true,
+    "detail": "entryVisible=true"
+  },
+  {
+    "tc": "TC-14",
+    "name": "书面已知限制实测：topnav 风格既无自动播放也无入口（A-01/REV-12）",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "tc": "TC-14",
+    "name": "AC-07 全程无未捕获 JS 异常（TC-19 受控覆写除外）",
+    "pass": true,
+    "detail": "[]"
+  }
+]

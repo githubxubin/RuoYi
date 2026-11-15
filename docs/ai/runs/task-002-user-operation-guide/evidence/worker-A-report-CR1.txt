@@ -1,0 +1,37 @@
+Delivery delivery_41b02af1adfe
+msg_2c8ff2262553 [worker_done] from=term_8f332356-7d7e-4f8d-a364-39b39f62ad69
+[subject]
+  CR-1 十二条全部并入：三条必跑命令全绿（138/138）
+[body]
+  CR-1 十二条已全部并入当前实现，无一拒绝。先逐条核实了乙的事实基础后落地：style.min.css 内确有 @media(max-width :1000px){.welcome-message{display:none}}、layer.min.js 确有裸类 layui-layer、index.js 的窄屏口径确为 width 小于 769 且确在 window load/resize 上 fadeOut 侧栏、index.js 确在 window 上另绑了 keyCode 27、#side-menu 确有 padding-bottom:60px 且被 slimScroll 包裹。五条严重项 CR-01 至 CR-04 与 CR-09 均已在真实代码路径落实（非仅注释）。
+  
+  【CR 落实位置】J=user-guide.js、C=user-guide.css、H=index.html、K=check-user-guide.mjs（均在允许修改的 4 个文件内）
+  CR-01：J:43 步骤 2 target 改为 nav.navbar-static-side（J:45 placement 仍 right），J 全文已无 #side-menu，K:70 有专项断言。
+  CR-02：H:200 入口移入 .navbar-header 作为第二个 a（class ug-entry、无内联 style），H:202 起的 ul.welcome-message 内已无入口，C:8 与 C:10 写 .ug-entry 及 hover，K 段落 CR-02 四条断言含既有折叠按钮行零改写。
+  CR-03：J:30-32 常量（.layui-layer、12、500）、J:325-347 ugAuto 一次性闸门加 ugAutoAttempt 让位重试，放弃仅 J:343 输出 warn，不写任何标记。
+  CR-04：J:230-245 ugTargetRect 同时过 is(:visible) 与 rect.width 大于 0 且 rect.height 大于 0，任一不成立返回 null，由 J:253-258 走居中降级；J:27 与 J:132 阈值改为 769 且改用 window 宽度取值；四条降级场景（窄屏步骤 3/4、tagsView 步骤 6、客服面板打开步骤 5、折叠动画期间步骤 1/2）由同一判定覆盖。
+  CR-05：J:49-52 步骤 3 文案改为悬停表述，K:73 断言无点击展开类表述。
+  CR-06：J:92-119 私有 ugReadState 与 ugWriteState 各自 try/catch，未用 common.js 的全局 storage，异常只走 J:112 的 [user-guide] 前缀日志并转 ugMemState。
+  CR-07：J:192-201 绑在 document 上的 keydown.userGuide（先 off 再 on 保证幂等），J:371-377 close 内解绑 document 与 window 的 .userGuide；J 全文无 return false、无 stopPropagation、无 preventDefault。
+  CR-08：J:137-165 三节点统一在 #ugLayer 内，J:376 close 只 remove #ugLayer 且幂等，C:5 明确 #ugLayer 为 position static 不建层叠上下文，K 段落 CR-08 断言无任何宽泛清理且未引用 #noticeCloseBtn 等其他动态节点。
+  CR-09：C:19 的 .ug-hole 已删除 pointer-events 放行，C:13 蒙层全屏，J 不含任何指针事件放行与 #ugMask 点击绑定，K 段落 CR-09 四条断言。
+  CR-10：K:33 用主控给定正则、K:135 断言零命中，node --check 降级为附加信息。
+  CR-11：H:18 与 H:533 两个引用均带 ?v=4.8.3，H:581-585 为独立新增 ready 块，K:128 断言共用的 static/ruoyi/index.js 内不含 userGuide（该文件我零改动）。
+  CR-12：K:131 等四条边界断言（无 admin 与 ry 账号、无域名外链与密钥字样、无 ajax、setItem 只写枚举），J 内所有文案仅为 J:35-67 的常量。
+  
+  【三条必跑命令原样结果】
+  1) node --check ruoyi-admin/.../user-guide.js -> 无输出，exit=0
+  2) node docs/ai/runs/task-002-user-operation-guide/evidence/check-user-guide.mjs -> 末行「合计 138 项，通过 138，失败 0」，exit=0（原 71 项扩到 138 项：静态契约之外，新增 mini jQuery 行为探针，在 ugGo 处拦截播放，实证 CR-03 的 12 次 500ms 让位与放弃不写标记、CR-04 的三种不可用判定与 769 口径、CR-07 的 Esc 写 skip 与 close 解绑后重播再绑定、CR-08 的 close 只摘 #ugLayer 且重复调用不报错、CR-06 的存储抛异常时降级内存标记、play 边界）
+  3) git diff --stat -> ruoyi-admin/src/main/resources/templates/index.html | 9 +++++++++ / 1 file changed, 9 insertions(+); 铁律仍成立：相对基线 cd4264a0 零删除零改写，CR-02 的迁移只是把我上一轮自己加进 welcome-message 的那一行挪走。另 3 个文件未跟踪（?? user-guide.js、?? user-guide.css、?? docs/ai/runs/task-002-user-operation-guide/），无 .java、无 pom.xml、无 sql 变动。
+  
+  【需主控判定的三处开放项】
+  一、.ug-entry 配色是我自定的蓝底白字：.minimalize-styl-2 在 style.min.css、skins.css、ry-ui.css 三处均查不到 background 定义，无法确定顶栏明暗，为避免白图标落在白底上，选了自带底色的不依赖皮肤写法，观感请浏览器验收时人判。
+  二、为满足主控「三个 z-index 保持不变」的要求，#ugLayer 只作挂载与摘除用途（position static、无 transform 与 opacity），层级仍由 J:150-152 内联在三个子节点上，层叠关系与 CR 前一致，请乙确认这一理解正确。
+  三、探针的 stub 不是真 jQuery，其中 off 的多事件写法按 jQuery 语义拆 token 实现，所以「不重复绑定」这条证据强度有限，真实绑定去重仍需浏览器确认。
+  
+  【自查修正披露】上一轮校验脚本跑出 3 条 FAIL，其中 2 条是我自己的正则写坏（ry 词边界误命中 entry 一词、ready 块计数不容许既有块的无空格写法）、1 条是我把 stopPropagation 写进了 JS 注释而触发自检（另有一处 pointer-events 写进 CSS 注释同样触发）。三处的处理是改注释措辞与改正则，没有删除或放宽任何断言，138 项与修订前同源可比。
+  
+  【未验证】AC-01 至 AC-06 的浏览器行为仍全部未由我验证：蒙层挖孔的实际视觉、CR-04 四条降级的真机表现、CR-03 让位与初始密码 layer.confirm 的时序（我这边只能证明逻辑不写标记，不能证明真机上 confirm 与重试计时器的先后）、折叠动画期间步骤 1/2 的降级、close 后客服悬浮球与 layer 恢复可点。mvn -B -DskipTests compile 仍归主控。按 CR-06 的验收口径变更，存储降级请勿用无痕窗口验证（会让 index.html:295 的 storage.get 先抛错、整页内联脚本挂掉），应在控制台覆写 Storage.prototype.getItem 与 setItem 抛异常来定点验。未提交、未推送、未启动应用。
+[payload]
+  {"taskId":"task_c645a46475a2","dispatchId":"ctx_ceb6a545acba","outcome":"succeeded","filesModified":["ruoyi-admin/src/main/resources/static/ruoyi/js/user-guide.js","ruoyi-admin/src/main/resources/static/ruoyi/css/user-guide.css","ruoyi-admin/src/main/resources/templates/index.html","docs/ai/runs/task-002-user-operation-guide/evidence/check-user-guide.mjs"]}
+[To give this worker more work: orca orchestration send --to dispatch:ctx_ceb6a545acba --subject "..." --body "..."]

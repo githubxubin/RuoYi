@@ -1,0 +1,52 @@
+Delivery R3-round report (第三轮修复回报) — 归档自 orca orchestration inbox
+msg_00ab25d1f1f1 [worker_done] from=term_8f332356-7d7e-4f8d-a364-39b39f62ad69
+[subject]
+task-002 第三轮 R3-01～R3-07 完成：渲染层证据补齐，229/229 全绿，index.html 仍 9 插入 0 删除
+[body]
+
+【一、逐条落实（文件:行 + 证据）】
+R3-01 委托重算：js:194-199 `$(document).off("click.userGuide").on("click.userGuide", ".navbar-minimalize", ...)` → ugLocate()，注释引 index.js:20-27、:110-116 依据；无延迟、无动画监听、无新增全局。证据 checker:455-477 共 9 条 [R3-01]：委托存在=1、delegate 恰为 .navbar-minimalize、改宽后高亮框按 76 重算、目标隐藏则降级、ugStep=-1 时直接返回不重算、close 后归零、重播恢复 4 处、无其他委托选择器。变异 M1（删整块）→ 7 条失败。
+R3-02 关键词补全：checker:186-190 禁止列表 z-index|transform|opacity|filter|will-change|overflow|contain|isolation|perspective|mix-blend-mode|clip + position:fixed|relative|sticky|absolute。变异 M8 overflow:hidden / M9 isolation:isolate / M10 position:relative 各命中 1 条失败。
+R3-03 渲染层证据：探针重写为迷你 DOM（checker:205-373），删掉原 `box.ugGo` 替换，放开真实创建分支与渲染路径。
+ · append 分支（exists 初始为 false）：384-388 三节点由 append 注册、内联层级实测 19900000/19900001/19900002、四个按钮各绑 1 个 click。
+ · 驱动 4 个处理器校验落盘：389-414 下一步→2/6 且换标题、上一步在第 1 步不越界、跳过写 skip、末步文案“完成”→done、不再提示写 mute。
+ · 禁用态与进度：390-397 第 1 步 disabled 属性 + ug-btn--disabled，第 2 步解除；n/6 全步覆盖。
+ · 降级分支真跑 ugLocate：434-452 hole.hide、.ug-tip--center addClass、清 left/top、蒙层补 ug-mask--dim；目标不存在/宽 0/高 0/步内切换重读可见性各自断言。
+ · ugTipXY 纯函数直调：478-502 五向 + 四向视口夹取 + 未知 placement 退原值 + 夹取后仍在视口留白内（13 条）；贴边目标夹取 2 条。
+ R3-03 另半：stub 改单一 handler 表（checker:247-280），off 按 jQuery 的 type 与 ns token 精确匹配；remove() 连带清除子树注册与事件（对齐 jQuery remove 语义）；未 append 前四个 id 预置 dead（224），否则创建分支会被目标兜底判“已存在”而整段跳过——这正是上一轮渲染层零证据的根因。命名空间反例自证：633（.userGuide 被 off(.userGuide) 删掉）、634（.userGuideEntry 不被误删）、637（精确匹配后仍可重绑）。
+R3-04 入口配色：css:8 `background: transparent; color: #fff;`，css:10 `.ug-entry:hover, .ug-entry:focus { background: rgba(0, 0, 0, 0.1); color: #f6f6f6; }`。断言改为声明值精确比较 checker:196-201（6 条）。变异 M7 改回 #1c1e21 → 1 条失败。
+R3-05 取消待定重试：js:353-357 ugCancelLayerRetry()，js:361（ugPlay 首行）、js:379（ugClose 首行）调用，注释写明“手动播放与关闭都要取消，否则 500ms 后引导会自己弹出来”。证据 checker:548-565 共 7 条（含让位期间点跳过后队列已空、不会自己弹出）。变异 M2（close 里删该行）→ 3 条失败。
+R3-06 删除未用返回值：js:160 现为 `return { mask, hole, tip };`，layer 键已移除，ugEnsureNodes 内部仍复用局部 $layer，行为不变。
+R3-07 走项目口径（选择的方案）：js:121-129 删除自建 UA 常量，`typeof $.common != "undefined" && $.common.isMobile ? $.common.isMobile() : false`，js:26 UG_AUTO_MIN_WIDTH=769 与 js:128 宽度判定保留原样。证据：静态 4 条（沿用 $.common.isMobile、无自建表、typeof 保护、stub 正则与 ry-ui.js:1774-1776 逐字符相等）+ 行为 6 条（iPhone/Android 不播；纯血鸿蒙与微信 PC 按桌面；缺 $.common 按桌面且 500px 仍拦；窄屏手动仍可播）。
+
+【二、三条必跑命令】
+node --check ruoyi-admin/src/main/resources/static/ruoyi/js/user-guide.js → 无输出，exit=0
+node docs/ai/runs/task-002-user-operation-guide/evidence/check-user-guide.mjs → 合计 229 项，通过 229，失败 0，exit=0
+git diff --stat → `ruoyi-admin/src/main/resources/templates/index.html | 9 +++++++++`、`1 file changed, 9 insertions(+)`；git diff --numstat cd4264a0 -- index.html = 9 0（纯新增保持）；git status 只有 index.html(M) 与三个新增文件，禁改文件零变动，未 commit/push。
+
+【三、断言总数】138 → 229（+91）。分段计数：静态契约 96、渲染层 28、降级与定位 25、门禁与事件 55（按标签：基线57 / AC-03 10 / AC-04 10 / CR-03 14 / CR-04 16 / R3-01 9 / R3-03 10 / R3-04 6 / R3-05 7 / R3-07 10）。
+
+【四、恒真与假阳性自查——本轮删改条目】
+1 删 `[AC-05] 摘除后入口绑定仍在`（该环境根本没调 init，恒为 0，主体写错）；入口存活改由 init 环境下的 `[AC-05] close 不摘入口绑定` 承担。
+2 改 `[AC-04] 摘除后再点不会改写标记`：第 1 步下即便处理器仍存活也不会写盘，无鉴别力 → 新增可失败的 `[R3-03] 幽灵点击不会复活包裹层`，原标记断言降为辅助。
+3 删 `[R3-05] 取消后不会有第二次渲染`（进度恒为 1/6，实际拦它的是 ugStep 闸门而非定时器取消）→ 换成 `flush()===0` 与让位期间跳过两条真会失败断言。
+4 改 `[R3-07] 无 Android 字样的国产 UA`：我原先给的 HarmonyOS UA 其实含 “Android 12”，方向反了 → 换成真实纯血鸿蒙 OpenHarmony UA，结论写“按桌面处理”。
+5 改名 `[CR-04] 实测宽/高为 0 时仍画洞` → “判为不可用并降级”（原命名与断言相反）。
+6 改 `[R3-04] 入口不写死实色底` 的 `background:\s*(?!transparent)`：`\s*` 回溯会对 transparent 也命中（假失败）→ 全部改为声明解析 decls() 精确比较。
+7 改 `[CR-12] 文案无域名` 的 `\.com`：会命中 `$.common`（R3-07 后新增，假阳性）→ 收紧为 `\.com\b|\.cn\b|\.vip\b`。
+8 改 `[CR-12] localStorage 只写三个枚举值`：同类预查回溯风险 → 改为正向断言只传变量、不含字面量。
+9 修 `[CR-12] 非法 mode 记 error 日志`：误用 eq 比较布尔与字符串 → 改 check。
+10 删 play(1.5) 用例：非整数入参不在契约内，真跑 ugRender 会因 UG_STEPS[1.5] undefined 抛错，不为其加实现也不留假断言。
+
+【五、变异测试（鉴别力实测，跑完已从 /tmp 备份还原，还原后仍 229/229）】
+M1 删折叠委托→7 失败；M2 close 不取消定时器→3；M3 去掉右向夹取→2；M4 不判实测宽高→2；M5 首步不禁用上一步→1；M6 close 只摘 #ugMask→10；M7 入口写死实色→1；M8/M9/M10 #ugLayer 分别加 overflow/isolation/position:relative→各 1。10/10 被捕获，无静默通过。
+
+【六、R3-01 时序残留（已验证行为，非猜测）】
+index.js:110-116 fixedSidebar 先 `$('#side-menu').hide()` 再 setTimeout fadeIn(500)；第 1 步 target 在 #side-menu 内，折叠点击同步测量时目标处于隐藏态，因此会短暂走居中降级，之后直到滚动或换步才重算。简报禁止延迟重算与动画监听，故这是最终行为，checker 已把它写成断言（折叠瞬间目标隐藏则降级）。第 2 步 target 为整个 nav，折叠瞬间可能读到过渡前宽度，同样需浏览器确认观感。
+
+【七、仍未验证（交你在浏览器验收阶段判）】
+真实层叠是否压得住 layer(19891014) 与客服悬浮球(19891099)；挖孔阴影与五种皮肤观感；metismenu 展开时高亮框尺寸；首登 layer.confirm 改密与让位重试的真机时序；隐私模式/配额下 localStorage；真机移动 UA 与窄屏手动播放；页签“刷新”实际位置；纯血鸿蒙手机会被当桌面自动播放（口径残留——若要扩大拦截面必须同步改 index.js，否则与侧栏收起判定自相矛盾）；resize 不节流的真机流畅度（N-06 归你）。
+[payload] {"taskId":"task_a424a6bf1cb0","dispatchId":"ctx_3fd009d32e35","outcome":"succeeded"}
+
+[payload]
+  {"taskId":"task_a424a6bf1cb0","dispatchId":"ctx_3fd009d32e35","outcome":"succeeded"}

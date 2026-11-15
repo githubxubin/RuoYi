@@ -1,0 +1,29 @@
+Delivery delivery_2fb7112a652d
+msg_d83da5582f86 [worker_done] from=term_8f332356-7d7e-4f8d-a364-39b39f62ad69
+[subject]
+  task-002 DEV-01～DEV-04 完成：4 文件落地，契约校验 71/71 通过
+[body]
+  完成 DEV-01～DEV-04：新增 static/ruoyi/js/user-guide.js（$.userGuide 六方法、UG_STEPS 6 步、存储键 ruoyi.userGuide.state 与 done|skip|mute 枚举、三节点 z-index 19900000/19900001/19900002）、新增 static/ruoyi/css/user-guide.css（ug- 前缀：挖孔高亮框 2px 描边加 9999px 外扩阴影、气泡标题/正文/进度/按钮行、按钮禁用态、.ug-tip--center 降级态），index.html 只做 4 处纯新增（head 内 CSS link、客服 link 后 script 标签、顶部栏 fa-compass 指引入口、末尾独立 ready 块调 init 与 auto），并新增 docs/ai/runs/task-002-user-operation-guide/evidence/check-user-guide.mjs。
+  
+  【必跑命令原样输出与退出码】
+  1) node --check ruoyi-admin/src/main/resources/static/ruoyi/js/user-guide.js -> 无输出，exit=0
+  2) node docs/ai/runs/task-002-user-operation-guide/evidence/check-user-guide.mjs -> 末行「合计 71 项，通过 71，失败 0」，exit=0
+  3) git diff --stat -> ruoyi-admin/src/main/resources/templates/index.html | 9 +++++++++ / 1 file changed, 9 insertions(+); 另 3 个新文件未跟踪（git status: ?? user-guide.css、?? user-guide.js、?? docs/ai/runs/task-002-user-operation-guide/）。未越界，common.js/ry-ui.js/cs-chat.js/index.js/include.html/index-topnav.html/任何 .java/pom.xml/sql 零差异，index.html 的 diff 为 4 个 hunk 全新增零删除。
+  
+  【发现】另跑了一次性行为探针 /tmp/ug-probe.mjs（在 vm stub 里拦截 ugGo/ugClose，不进交付物）34 项全通过 exit=0：气泡四向定位与视口夹取、移动 UA 与 innerWidth 小于 768 的门禁、三态写入后 auto 不再弹、localStorage 抛异常时降级内存标记且同会话不重复弹、play 边界（省略/5/9/-3/NaN）均符合契约。
+  
+  【未验证】AC-01～AC-06 的全部浏览器行为由我这边无法覆盖，尚未验证：自动弹出、6 步顺序与高亮变化、上一步禁用与第 6 步「完成」文案、蒙层遮挡客服球与 layer 及 close 后恢复、resize 与滚动重算、居中降级不报错。mvn -B -DskipTests compile 亦未由我执行（AC-07 归主控）。
+  
+  【契约偏离与主动新增，请交叉审查确认】
+  a) z-index 只由 JS 用 css() 落地、CSS 不写 z-index，避免两处数值漂移，checker 增加一条断言保证 CSS 无 z-index；
+  b) 类名除契约钉死的 .ug-tip--center 外统一走 BEM（.ug-tip__title、.ug-btn--primary、.ug-btn--disabled、.ug-mask--dim）；
+  c) 高亮框 rect 用 Math.max/Math.min 夹在视口内，防侧栏贴边元素的描边被裁一半；
+  d) 降级态额外给蒙层加 .ug-mask--dim 补压暗（挖孔阴影随高亮框隐藏会一起消失）；
+  e) finish 传非枚举值时不写存储、只 console.error 并关闭，用以守住 AC-07 存储值仅为枚举；
+  f) DEV-04 除简报列的 7 组断言外，额外逐字校验 title/text 并交叉校验 CSS 必需类与描边阴影，共 71 项；
+  g) 第 4 处新增放在末尾 cs-chat script 块之后（紧贴 </body>），因为既有 $(function) 块在一个更大的 script 块内部，就地插入会截断既有脚本。
+  
+  【风险】初始/过期密码账号的既有 layer.confirm 会被引导蒙层（19900000 高于 layer 19891017）盖住而点不动，属层级契约的必然结果，建议浏览器验收确认；第 2 步 target 钉死为 #side-menu，高亮框会覆盖整条侧栏且高度接近视口全高，观感需人工确认；侧栏 slimscroll 内部滚动不触发 window scroll，该场景不高亮重算（契约只要求 resize 与滚动）。未提交、未推送、未启动应用。
+[payload]
+  {"taskId":"task_9fda2ffa1775","dispatchId":"ctx_d635216a74be","outcome":"succeeded","filesModified":["ruoyi-admin/src/main/resources/static/ruoyi/js/user-guide.js","ruoyi-admin/src/main/resources/static/ruoyi/css/user-guide.css","ruoyi-admin/src/main/resources/templates/index.html","docs/ai/runs/task-002-user-operation-guide/evidence/check-user-guide.mjs"]}
+[To give this worker more work: orca orchestration send --to dispatch:ctx_d635216a74be --subject "..." --body "..."]

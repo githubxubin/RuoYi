@@ -1,0 +1,40 @@
+diff --git a/ruoyi-admin/src/main/resources/templates/index.html b/ruoyi-admin/src/main/resources/templates/index.html
+index 0550e108..44e9a9b1 100644
+--- a/ruoyi-admin/src/main/resources/templates/index.html
++++ b/ruoyi-admin/src/main/resources/templates/index.html
+@@ -15,6 +15,7 @@
+     <link th:href="@{/css/style.min.css}" rel="stylesheet"/>
+     <link th:href="@{/css/skins.css}" rel="stylesheet"/>
+     <link th:href="@{/ruoyi/css/ry-ui.css?v=4.8.3}" rel="stylesheet"/>
++    <link th:href="@{/ruoyi/css/user-guide.css?v=4.8.3}" rel="stylesheet"/>
+     <style type="text/css">#noticeItems li a{transition:background .15s;border-radius:2px}#noticeItems li a:hover{background:#f7f9fb;text-decoration:none}#noticeItems li a:active{background:#eef2f7}#noticeItems li a:focus{background:transparent;outline:0}#noticeList .mark-all-read{font-size:12px;color:#5b9bd5;text-decoration:none;padding:2px 8px;border-radius:3px;transition:background 0.15s}#noticeList .mark-all-read:hover{background:#eef5fc;color:#2b7cc1}#noticeList .mark-all-read:active{background:#eef5fc;color:#2b7cc1}#noticeList .mark-all-read:focus{outline:none;background:transparent}
+ </style>
+ </head>
+@@ -196,6 +197,7 @@
+                     <a class="navbar-minimalize minimalize-styl-2" style="color:#FFF;" href="javascript:;" title="收起菜单">
+                     	<i class="fa fa-bars"></i>
+                     </a>
++                    <a id="userGuideEntry" href="javascript:;" title="操作指引" class="ug-entry"><i class="fa fa-compass"></i></a>
+                 </div>
+                 <ul class="nav navbar-top-links navbar-right welcome-message">
+                     <li><a data-toggle="tooltip" data-trigger="hover" data-placement="bottom" title="开发文档" href="http://doc.ruoyi.vip/ruoyi" target="_blank"><i class="fa fa-question-circle"></i> 文档</a></li>
+@@ -528,6 +530,7 @@ function markAllRead() {
+ </script>
+ <!-- 在线客服悬浮入口 -->
+ <link th:href="@{/ruoyi/css/cs-chat.css?v=4.8.3}" rel="stylesheet"/>
++<script th:src="@{/ruoyi/js/user-guide.js?v=4.8.3}"></script>
+ <a id="csChatEntry" class="cs-chat-entry" href="javascript:void(0);" title="在线客服" style="position:fixed;right:22px;bottom:90px;z-index:19891099;display:block;width:46px;height:46px;border-radius:50%;background:#1c7aed;color:#fff;text-align:center;line-height:46px;box-shadow:0 2px 12px rgba(0,0,0,.18);text-decoration:none;font-size:18px;" onclick="csChatOpenPanel()"><i class="fa fa-comments-o"></i></a>
+ <script type="text/javascript">
+ // 客服面板层索引
+@@ -574,5 +577,11 @@ function csChatClosePanel() {
+ 	}
+ }
+ </script>
++<script type="text/javascript">
++$(function () {
++	$.userGuide.init();
++	$.userGuide.auto();
++});
++</script>
+ </body>
+ </html>
