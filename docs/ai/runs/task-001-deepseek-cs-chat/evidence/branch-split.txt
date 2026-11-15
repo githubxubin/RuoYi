@@ -56,3 +56,9 @@ ff5e7319 feat(cs-chat): 客服悬浮对话与留痕审计页面（DEV-04/05 前�
 /Users/xubin/orca/workspaces/RuoYi/task-001-integration-2  96cddb98 [xubin/task-001-integration-2]
   worktree-agent-* 分支残留：
     （无输出=已删除）
+
+## 11:20~11:22 收敛到主控分支并删除分层分支
+  主控分支 xubin/task-001-integration-2：ba12b0d7（30 个代码/SQL/配置文件）+ 8aea767d（docs/ai/**）
+  逐 blob 比对（git rev-parse --verify HEAD:<file>，后端 22 + 前端 8）：30 个文件全部与已删分支一致，不一致 0
+  已删除：xubin/task-001-backend(3de1b372)、xubin/task-001-front(ff5e7319) 及各自工作树；删除前两工作树 git status 均为空
+  最终分支：master(560b9db6) 与 xubin/task-001-integration-2(8aea767d)；两者文件零交集
