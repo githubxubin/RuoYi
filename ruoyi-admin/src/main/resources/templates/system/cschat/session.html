@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<th:block th:include="include :: header('我的客服会话')" />
+</head>
+<body class="gray-bg">
+	<div class="container-div">
+		<div class="row">
+			<div class="col-sm-12 search-collapse">
+				<form id="cschat-session-form">
+					<div class="select-list">
+						<ul>
+							<li>
+								会话标题：<input type="text" name="title"/>
+							</li>
+							<li class="select-time">
+								<label>最后消息时间： </label>
+								<input type="text" class="time-input" id="startTime" placeholder="开始时间"/>
+								<span>-</span>
+								<input type="text" class="time-input" id="endTime" placeholder="结束时间"/>
+							</li>
+							<li>
+								<a class="btn btn-primary btn-rounded btn-sm" onclick="searchPre()"><i class="fa fa-search"></i>&nbsp;搜索</a>
+								<a class="btn btn-warning btn-rounded btn-sm" onclick="resetPre()"><i class="fa fa-refresh"></i>&nbsp;重置</a>
+							</li>
+						</ul>
+					</div>
+				</form>
+			</div>
+
+			<div class="col-sm-12 select-table table-striped">
+				<table id="bootstrap-table"></table>
+			</div>
+		</div>
+	</div>
+	<th:block th:include="include :: footer" />
+	<script th:inline="javascript">
+		var prefix = ctx + "system/cschat";
+
+		$(function() {
+			var options = {
+				url: prefix + "/mySessions",
+				queryParams: queryParams,
+				modalName: "客服会话",
+				// escape 由 bootstrap-table 在取值阶段完成，formatter 收到的已是转义后的值，因此这里不再重复转义
+				escape: true,
+				columns: [{
+					field : 'sessionId',
+					title: '序号'
+				},
+				{
+					field: 'title',
+					title: '会话标题'
+				},
+				{
+					field: 'msgCount',
+					title: '消息条数',
+					align: 'center'
+				},
+				{
+					field: 'lastMessageTime',
+					title: '最后消息时间'
+				},
+				{
+					field: 'createTime',
+					title: '创建时间'
+				},
+				{
+					title: '操作',
+					align: 'center',
+					formatter: function(value, row, index) {
+						// 只把行下标写进 HTML，会话标识与标题不参与 HTML 拼接
+						return '<a class="btn btn-warning btn-xs" href="javascript:void(0)" onclick="showDetail(' + index + ')"><i class="fa fa-search"></i>明细</a>';
+					}
+				}]
+			};
+			$.table.init(options);
+		});
+
+		function queryParams(params) {
+			var search = $.table.queryParams(params);
+			search.params = {
+				beginTime : beginOfTime($("#startTime").val()),
+				endTime : endOfTime($("#endTime").val())
+			};
+			return search;
+		}
+
+		/* 只读明细弹层，归属校验由服务端完成 */
+		function showDetail(index) {
+			var row = $("#bootstrap-table").bootstrapTable('getData')[index];
+			if ($.common.isEmpty(row)) {
+				return;
+			}
+			$.modal.openOptions({
+				title: "会话明细",
+				width: 900,
+				height: 600,
+				url: prefix + "/detail?sessionUuid=" + encodeURIComponent(row.sessionUuid),
+				btn: 0
+			});
+		}
+
+		function searchPre() {
+			$.table.search('cschat-session-form', 'bootstrap-table');
+		}
+
+		function resetPre() {
+			resetDate();
+			$("#cschat-session-form")[0].reset();
+			$.table.search('cschat-session-form', 'bootstrap-table', 1);
+		}
+	</script>
+</body>
+</html>

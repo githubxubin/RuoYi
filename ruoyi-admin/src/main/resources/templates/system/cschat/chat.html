@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<th:block th:include="include :: header('在线客服')" />
+	<link th:href="@{/ruoyi/css/cs-chat.css?v=4.8.3}" rel="stylesheet"/>
+</head>
+<body class="cs-chat-page">
+	<div class="cs-chat-wrap">
+		<div class="cs-chat-head">
+			<span class="cs-chat-title"><i class="fa fa-headphones"></i> 在线客服</span>
+			<a href="javascript:void(0)" class="cs-chat-history" onclick="csOpenHistory();"><i class="fa fa-file-text-o"></i> 查看历史</a>
+		</div>
+		<div id="csChatMessages" class="cs-chat-messages"></div>
+		<div class="cs-chat-input">
+			<textarea id="csChatContent" rows="3" maxlength="2000" placeholder="请描述您要咨询的问题，Enter 发送，Shift+Enter 换行"></textarea>
+			<div class="cs-chat-bar">
+				<span id="csChatCount" class="cs-chat-count">0/2000</span>
+				<button id="csChatSend" type="button" class="btn btn-primary btn-sm"><i class="fa fa-send"></i> 发送</button>
+			</div>
+		</div>
+	</div>
+	<th:block th:include="include :: footer" />
+	<script th:inline="javascript">
+		/* 面板被带 sessionUuid 直接打开（如从历史页回到原会话）时的初始标识 */
+		var csInitSessionUuid = [[${sessionUuid != null ? sessionUuid : ''}]];
+	</script>
+	<script th:src="@{/ruoyi/js/cs-chat.js?v=4.8.3}"></script>
+</body>
+</html>

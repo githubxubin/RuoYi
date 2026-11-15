@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.CsChatSessionMapper">
+
+    <resultMap type="CsChatSession" id="CsChatSessionResult">
+        <id     property="sessionId"       column="session_id"        />
+        <result property="sessionUuid"     column="session_uuid"      />
+        <result property="userId"          column="user_id"           />
+        <result property="userName"        column="user_name"         />
+        <result property="deptName"        column="dept_name"         />
+        <result property="title"           column="title"             />
+        <result property="status"          column="status"            />
+        <result property="msgCount"        column="msg_count"         />
+        <result property="lastMessageTime" column="last_message_time" />
+        <result property="delFlag"         column="del_flag"          />
+        <result property="createBy"        column="create_by"         />
+        <result property="createTime"      column="create_time"       />
+        <result property="updateBy"        column="update_by"         />
+        <result property="updateTime"      column="update_time"       />
+        <result property="remark"          column="remark"            />
+    </resultMap>
+
+    <sql id="selectSessionVo">
+        select session_id, session_uuid, user_id, user_name, dept_name, title, status, msg_count, last_message_time, del_flag, create_by, create_time, update_by, update_time, remark from cs_chat_session
+    </sql>
+
+    <select id="selectSessionByUuid" parameterType="String" resultMap="CsChatSessionResult">
+        <include refid="selectSessionVo"/>
+        where session_uuid = #{sessionUuid}
+    </select>
+
+    <!-- 审计列表：不限定用户，仅按条件检索 -->
+    <select id="selectSessionList" parameterType="CsChatSession" resultMap="CsChatSessionResult">
+        <include refid="selectSessionVo"/>
+        <where>
+            <if test="userId != null">
+                AND user_id = #{userId}
+            </if>
+            <if test="userName != null and userName != ''">
+                AND user_name like concat('%', #{userName}, '%')
+            </if>
+            <if test="deptName != null and deptName != ''">
+                AND dept_name like concat('%', #{deptName}, '%')
+            </if>
+            <if test="title != null and title != ''">
+                AND title like concat('%', #{title}, '%')
+            </if>
+            <if test="sessionUuid != null and sessionUuid != ''">
+                AND session_uuid = #{sessionUuid}
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="delFlag == null or delFlag == ''">
+                AND del_flag = '0'
+            </if>
+            <if test="delFlag != null and delFlag != ''">
+                AND del_flag = #{delFlag}
+            </if>
+            <if test="params.beginTime != null and params.beginTime != ''"><!-- 开始时间检索 -->
+                and date_format(create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
+            </if>
+            <if test="params.endTime != null and params.endTime != ''"><!-- 结束时间检索 -->
+                and date_format(create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
+            </if>
+        </where>
+        order by last_message_time desc, session_id desc
+    </select>
+
+    <!-- 我的会话列表：user_id 与 del_flag 硬编码在 if 之外，是水平越权的最后一道防线 -->
+    <select id="selectMySessionList" parameterType="CsChatSession" resultMap="CsChatSessionResult">
+        <include refid="selectSessionVo"/>
+        where user_id = #{userId} and del_flag = '0'
+        <if test="title != null and title != ''">
+            AND title like concat('%', #{title}, '%')
+        </if>
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+        <if test="params.beginTime != null and params.beginTime != ''"><!-- 开始时间检索 -->
+            and date_format(create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
+        </if>
+        <if test="params.endTime != null and params.endTime != ''"><!-- 结束时间检索 -->
+            and date_format(create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
+        </if>
+        order by last_message_time desc, session_id desc
+    </select>
+
+    <insert id="insertSession" parameterType="CsChatSession" useGeneratedKeys="true" keyProperty="sessionId">
+        insert into cs_chat_session (
+            <if test="sessionUuid != null and sessionUuid != ''">session_uuid,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="userName != null and userName != ''">user_name,</if>
+            <if test="deptName != null and deptName != ''">dept_name,</if>
+            <if test="title != null and title != ''">title,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="msgCount != null">msg_count,</if>
+            <if test="lastMessageTime != null">last_message_time,</if>
+            <if test="delFlag != null and delFlag != ''">del_flag,</if>
+            <if test="remark != null and remark != ''">remark,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time
+        )values(
+            <if test="sessionUuid != null and sessionUuid != ''">#{sessionUuid},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="userName != null and userName != ''">#{userName},</if>
+            <if test="deptName != null and deptName != ''">#{deptName},</if>
+            <if test="title != null and title != ''">#{title},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="msgCount != null">#{msgCount},</if>
+            <if test="lastMessageTime != null">#{lastMessageTime},</if>
+            <if test="delFlag != null and delFlag != ''">#{delFlag},</if>
+            <if test="remark != null and remark != ''">#{remark},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate()
+        )
+    </insert>
+
+    <update id="updateSessionOnMessage" parameterType="CsChatSession">
+        update cs_chat_session
+        <set>
+            <if test="msgCount != null">msg_count = #{msgCount},</if>
+            <if test="lastMessageTime != null">last_message_time = #{lastMessageTime},</if>
+            <if test="title != null and title != ''">title = case when title is null or title = '' then #{title} else title end,</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </set>
+        where session_id = #{sessionId}
+    </update>
+
+    <update id="deleteSessionByIds" parameterType="String">
+        update cs_chat_session set del_flag = '2' where session_id in
+        <foreach item="sessionId" collection="array" open="(" separator="," close=")">
+            #{sessionId}
+        </foreach>
+    </update>
+
+</mapper>

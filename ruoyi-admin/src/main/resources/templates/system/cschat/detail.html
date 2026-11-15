@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<th:block th:include="include :: header('会话明细')" />
+	<link th:href="@{/ruoyi/css/cs-chat.css?v=4.8.3}" rel="stylesheet"/>
+</head>
+<body class="gray-bg">
+	<div class="container-div">
+		<div class="row">
+			<div class="col-sm-12">
+				<p style="font-size:12px;color:#98a2b3;margin:4px 0;">以下为本会话全部留痕消息，仅可查看，不可修改。</p>
+				<div class="cs-detail-list" style="max-height:420px;overflow-y:auto;">
+					<div th:each="m : ${messages}" th:classappend="${m.status == '1'} ? 'cs-detail-item cs-fail' : 'cs-detail-item'">
+						<div class="cs-detail-meta">
+							<span th:text="${m.role == 'user'} ? '我' : '在线客服'"></span>
+							· <span th:text="${m.createBy}"></span>
+							· <span th:text="${m.createTime != null} ? ${#dates.format(m.createTime, 'yyyy-MM-dd HH:mm:ss')} : ''"></span>
+						</div>
+						<div class="cs-detail-content" th:text="${m.content}"></div>
+						<div class="cs-detail-error" th:if="${m.status == '1' and !#strings.isEmpty(m.errorMsg)}" th:text="'失败原因：' + ${m.errorMsg}"></div>
+					</div>
+					<div th:if="${#lists.isEmpty(messages)}" style="padding:24px;text-align:center;color:#bbb;">暂无消息</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	<th:block th:include="include :: footer" />
+</body>
+</html>

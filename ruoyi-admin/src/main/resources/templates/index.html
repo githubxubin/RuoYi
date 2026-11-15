@@ -526,5 +526,50 @@ function markAllRead() {
 	}
 }
 </script>
+<!-- 在线客服悬浮入口 -->
+<link th:href="@{/ruoyi/css/cs-chat.css?v=4.8.3}" rel="stylesheet"/>
+<a id="csChatEntry" class="cs-chat-entry" href="javascript:void(0);" title="在线客服" style="position:fixed;right:22px;bottom:90px;z-index:19891099;display:block;width:46px;height:46px;border-radius:50%;background:#1c7aed;color:#fff;text-align:center;line-height:46px;box-shadow:0 2px 12px rgba(0,0,0,.18);text-decoration:none;font-size:18px;" onclick="csChatOpenPanel()"><i class="fa fa-comments-o"></i></a>
+<script type="text/javascript">
+// 客服面板层索引
+var csChatPanelIndex;
+
+/* 打开在线客服面板（侧滑形态与顶部公告面板一致） */
+function csChatOpenPanel() {
+	if (csChatPanelIndex != null) {
+		return;
+	}
+	csChatPanelIndex = top.layer.open({
+		type: 2,
+		offset: 'r',
+		anim: 'slideLeft',
+		move: false,
+		title: false,
+		closeBtn: 0,
+		shade: [0.25, '#1a202c'],
+		shadeClose: true,
+		area: ['420px', '100%'],
+		content: ctx + 'system/cschat/panel',
+		success: function(layero) {
+			layero.css({ 'border-radius': '0', 'border': 'none' });
+			layero.find('.layui-layer-content').css({ 'border-radius': '0' });
+			// 悬浮关闭按钮，紧贴面板左边缘外侧（内联样式，避免依赖外部皮肤）
+			var $btn = $('<button id="csChatCloseBtn" class="cs-chat-float-close" title="关闭在线客服" style="position:fixed;top:20px;right:428px;width:34px;height:34px;border-radius:50%;background:#fff;border:1px solid #e2e8f0;box-shadow:0 2px 10px rgba(0,0,0,0.12);cursor:pointer;font-size:13px;color:#718096;line-height:1;z-index:19891017;"><i class="fa fa-times"></i></button>');
+			$btn.on('click', function(){ csChatClosePanel(); });
+			$('body', top.document).append($btn);
+		},
+		end: function() {
+			$('body', top.document).find('#csChatCloseBtn').remove();
+			csChatPanelIndex = null;
+		}
+	});
+}
+
+/* 关闭在线客服面板，供面板内页面调用 */
+function csChatClosePanel() {
+	if (csChatPanelIndex != null) {
+		top.layer.close(csChatPanelIndex);
+	}
+}
+</script>
 </body>
 </html>
