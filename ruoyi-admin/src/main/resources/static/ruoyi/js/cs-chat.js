@@ -46,12 +46,13 @@ function csAppendMsg(opts) {
 	var bubbleClass = "cs-bubble" + (opts.error ? " cs-error" : (opts.tip ? " cs-tip" : ""));
 	var html = '<div class="cs-msg' + side + '"><div class="cs-msg-main">'
 		+ (opts.name ? '<div class="cs-msg-name">' + escapeHtml(opts.name) + '</div>' : '')
-		+ '<div class="' + bubbleClass + '" id="' + (opts.id || '') + '">' + escapeHtml(opts.content) + '</div>'
+		+ '<div class="' + bubbleClass + '"' + (opts.id ? ' id="' + opts.id + '"' : '') + '>' + escapeHtml(opts.content) + '</div>'
 		+ '</div></div>';
 	var $box = $("#csChatMessages");
 	$box.append(html);
 	$box.scrollTop($box[0].scrollHeight);
-	return $("#" + (opts.id || "")).length ? $("#" + (opts.id || "")) : $box.find(".cs-msg").last().find(".cs-bubble");
+	// 无 id 时不能拼成 $("#")：jQuery 3.7.1 对空 id 选择器抛异常，会让后续语句（含事件绑定）全部中断
+	return opts.id ? $("#" + opts.id) : $box.find(".cs-msg").last().find(".cs-bubble");
 }
 
 /** 发送中占位气泡 */
@@ -111,7 +112,10 @@ function csSend() {
 		if (result.code == web_status.SUCCESS && result.data) {
 			csSetUuid(result.data.sessionUuid);
 			csAppendMsg({ mine: false, name: "在线客服", content: result.data.replyContent });
-			$content.val("");
+			// 回复期间的 1~30 秒里用户可能已在输入下一个问题，内容变了就不能清空
+			if ($content.val() == content) {
+				$content.val("");
+			}
 			csUpdateCount();
 		} else {
 			// 业务失败：保留输入文本不清空（AC-04）
@@ -134,9 +138,11 @@ function csUpdateCount() {
 
 /** 查看历史：优先在框架页开 Tab，独立打开面板时退化为新窗口 */
 function csOpenHistory() {
+	// 必须用本页自己的 $.modal.openTab：common.js 的 createMenuItem 读 window.frameElement，
+	// 走 top 版会在顶层窗口取到 null 抛异常，退化成新窗口
 	try {
-		if (top && top.$ && top.$.modal && top.$.modal.openTab) {
-			top.$.modal.openTab("我的客服会话", ctx + "system/cschat/history");
+		if (window != top && $.modal && $.modal.openTab) {
+			$.modal.openTab("我的客服会话", ctx + "system/cschat/history");
 			return;
 		}
 	} catch (e) { /* 跨域或独立窗口 */ }
