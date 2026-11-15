@@ -13,6 +13,7 @@
 | `mvn -B -pl ruoyi-system -am test`（甲乙全集成首跑） | 1 | 11 | 0 | 2 | 0 | 首轮输出被最终结果覆盖，缺陷逐条见下节 UT-1 |
 | `mvn -B -pl ruoyi-system -am test`（修复后复跑） | 1 | 13 | 1 | 0 | 0 | 缺陷见下节 UT-2 |
 | `mvn -B -pl ruoyi-system -am test`（**最终**） | 0 | **14** | 0 | 0 | 0 | `evidence/integrated-test.txt`、`evidence/TEST-com.ruoyi.system.service.impl.CsChatServiceImplTest.xml`、`evidence/TEST-com.ruoyi.system.service.client.DeepSeekClientTest.xml` |
+| `mvn -B -pl ruoyi-system -am test`（11:22，对提交后的树复跑） | 0 | **14** | 0 | 0 | 0 | `surefire-reports`：`DeepSeekClientTest tests=6 failures=0 errors=0`、`CsChatServiceImplTest tests=8 failures=0 errors=0` |
 | `mvn -B -DskipTests compile`（全 6 模块，最终） | 0 | — | — | — | — | `evidence/integrated-compile.txt`（BUILD SUCCESS） |
 | `mvn -B -DskipTests package`（最终） | 0 | — | — | — | — | `evidence/package.txt`（`ruoyi-admin/target/ruoyi-admin.jar`） |
 
