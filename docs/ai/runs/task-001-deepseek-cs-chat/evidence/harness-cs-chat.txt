@@ -1,0 +1,20 @@
+被测脚本: static/ruoyi/js/cs-chat.js
+PASS  T1 页面载入无 JS 异常
+PASS  T2 发送按钮 click 已绑定
+PASS  T3 欢迎气泡已渲染
+PASS  T4 输入后计数联动
+PASS  T5 点击发送发出 /system/cschat/send 且带内容
+PASS  T6 提问与回复气泡均可见
+PASS  T7 成功后清空输入并恢复按钮
+PASS  T8 占位气泡已移除
+PASS  T9 业务失败展示可读原因
+PASS  T10 业务失败保留输入且按钮可用
+PASS  T11 网络异常有兜底文案
+PASS  T12 网络异常后按钮可再次点击
+PASS  T13 空白输入前端拦截且不出站
+PASS  T14 超长输入前端拦截
+PASS  T15 用户输入按文本渲染（无脚本执行）
+PASS  T16 回复中的尖括号按文本渲染
+PASS  T17 全程无 JS 异常
+
+合计：通过 17，失败 0

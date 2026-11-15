@@ -14,6 +14,7 @@
 | `mvn -B -pl ruoyi-system -am test`（修复后复跑） | 1 | 13 | 1 | 0 | 0 | 缺陷见下节 UT-2 |
 | `mvn -B -pl ruoyi-system -am test`（**最终**） | 0 | **14** | 0 | 0 | 0 | `evidence/integrated-test.txt`、`evidence/TEST-com.ruoyi.system.service.impl.CsChatServiceImplTest.xml`、`evidence/TEST-com.ruoyi.system.service.client.DeepSeekClientTest.xml` |
 | `mvn -B -pl ruoyi-system -am test`（11:22，对提交后的树复跑） | 0 | **14** | 0 | 0 | 0 | `surefire-reports`：`DeepSeekClientTest tests=6 failures=0 errors=0`、`CsChatServiceImplTest tests=8 failures=0 errors=0` |
+| `mvn -B -pl ruoyi-system -am test`（12:08，5 处运行态修复后复跑） | 0 | **14** | 0 | 0 | 0 | `evidence/post-fix-unit-test.txt`（`Tests run: 14, Failures: 0, Errors: 0` + BUILD SUCCESS）；同批 `mvn -B -DskipTests package` exit 0 |
 | `mvn -B -DskipTests compile`（全 6 模块，最终） | 0 | — | — | — | — | `evidence/integrated-compile.txt`（BUILD SUCCESS） |
 | `mvn -B -DskipTests package`（最终） | 0 | — | — | — | — | `evidence/package.txt`（`ruoyi-admin/target/ruoyi-admin.jar`） |
 
@@ -60,3 +61,4 @@
   1. 单元层全部用 mock 替身，不能证明 Mapper XML 与真实库列匹配。已做的静态替代证据：`useGeneratedKeys/keProperty` 检查、`del_flag` 确在 `selectSessionVo`、`selectRecentMessages` 的“先 desc limit 再 asc”包裹写法、`selectMySessionList` 硬编码 `user_id + del_flag='0'` 在 `<if>` 之外。
   2. `send` 有意不加事务（避免出站 HTTP 长时间占用连接）：两次 insert 之间进程崩溃会留下“有 user 行无 assistant 行”的会话。留痕语义上可接受，但需人工认可。
   3. UT-3 属主控在乙交付后追加的行为，建议人工验收时把它并入 TC-14 一起复测。
+  4. **本层证据的边界已被实测证明**：14/14 全绿的同时产品实际不可用 —— `cs-chat.js` 的空选择器异常（RT-1）让发送按钮从未绑定，Java 单测无论如何覆盖不到。项目无前端测试框架、pom 无 Node 插件（超本次范围），本轮以仓库外 Playwright harness 补位（`evidence/harness-cs-chat.js` + `evidence/e2e-runtime.js`），未进构建流水线，因此**改前端文件不会被任何自动门禁拦住**。
