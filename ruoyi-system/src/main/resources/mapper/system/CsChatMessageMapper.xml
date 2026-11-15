@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.CsChatMessageMapper">
+
+    <resultMap type="CsChatMessage" id="CsChatMessageResult">
+        <id     property="messageId"        column="message_id"        />
+        <result property="sessionId"        column="session_id"        />
+        <result property="sessionUuid"      column="session_uuid"      />
+        <result property="userId"           column="user_id"           />
+        <result property="userName"         column="user_name"         />
+        <result property="role"             column="role"              />
+        <result property="content"          column="content"           />
+        <result property="status"           column="status"            />
+        <result property="errorMsg"         column="error_msg"         />
+        <result property="model"            column="model"             />
+        <result property="promptTokens"     column="prompt_tokens"     />
+        <result property="completionTokens" column="completion_tokens" />
+        <result property="costTime"         column="cost_time"         />
+        <result property="ipAddr"           column="ip_addr"           />
+        <result property="createBy"         column="create_by"         />
+        <result property="createTime"       column="create_time"       />
+    </resultMap>
+
+    <sql id="selectMessageVo">
+        select message_id, session_id, session_uuid, user_id, user_name, role, content, status, error_msg, model, prompt_tokens, completion_tokens, cost_time, ip_addr, create_by, create_time from cs_chat_message
+    </sql>
+
+    <!-- 留痕表只允许追加：本文件不得出现 update/delete 语句 -->
+    <insert id="insertMessage" parameterType="CsChatMessage" useGeneratedKeys="true" keyProperty="messageId">
+        insert into cs_chat_message (
+            <if test="sessionId != null">session_id,</if>
+            <if test="sessionUuid != null and sessionUuid != ''">session_uuid,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="userName != null and userName != ''">user_name,</if>
+            <if test="role != null and role != ''">role,</if>
+            <if test="content != null and content != ''">content,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="errorMsg != null and errorMsg != ''">error_msg,</if>
+            <if test="model != null and model != ''">model,</if>
+            <if test="promptTokens != null">prompt_tokens,</if>
+            <if test="completionTokens != null">completion_tokens,</if>
+            <if test="costTime != null">cost_time,</if>
+            <if test="ipAddr != null and ipAddr != ''">ip_addr,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time
+        )values(
+            <if test="sessionId != null">#{sessionId},</if>
+            <if test="sessionUuid != null and sessionUuid != ''">#{sessionUuid},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="userName != null and userName != ''">#{userName},</if>
+            <if test="role != null and role != ''">#{role},</if>
+            <if test="content != null and content != ''">#{content},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="errorMsg != null and errorMsg != ''">#{errorMsg},</if>
+            <if test="model != null and model != ''">#{model},</if>
+            <if test="promptTokens != null">#{promptTokens},</if>
+            <if test="completionTokens != null">#{completionTokens},</if>
+            <if test="costTime != null">#{costTime},</if>
+            <if test="ipAddr != null and ipAddr != ''">#{ipAddr},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate()
+        )
+    </insert>
+
+    <select id="selectMessageList" parameterType="CsChatMessage" resultMap="CsChatMessageResult">
+        <include refid="selectMessageVo"/>
+        <where>
+            <if test="sessionId != null">
+                AND session_id = #{sessionId}
+            </if>
+            <if test="sessionUuid != null and sessionUuid != ''">
+                AND session_uuid = #{sessionUuid}
+            </if>
+            <if test="userId != null">
+                AND user_id = #{userId}
+            </if>
+            <if test="role != null and role != ''">
+                AND role = #{role}
+            </if>
+        </where>
+        order by message_id asc
+    </select>
+
+    <!-- 内层取最近 limit 条后，外层再按 message_id 升序，保证上下文顺序正确 -->
+    <select id="selectRecentMessages" resultMap="CsChatMessageResult">
+        select t.* from (
+            <include refid="selectMessageVo"/>
+            where session_id = #{sessionId}
+            order by message_id desc limit #{limit}
+        ) t order by t.message_id asc
+    </select>
+
+</mapper>

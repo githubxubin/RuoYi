@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns:shiro="http://www.pollix.at/thymeleaf/shiro">
+<head>
+	<th:block th:include="include :: header('客服对话审计')" />
+</head>
+<body class="gray-bg">
+	<div class="container-div">
+		<div class="row">
+			<div class="col-sm-12 search-collapse">
+				<form id="csaudit-form">
+					<div class="select-list">
+						<ul>
+							<li>
+								<label>用户名： </label><input type="text" name="userName"/>
+							</li>
+							<li class="select-time">
+								<label>对话时间： </label>
+								<input type="text" class="time-input" id="startTime" placeholder="开始时间"/>
+								<span>-</span>
+								<input type="text" class="time-input" id="endTime" placeholder="结束时间"/>
+							</li>
+							<li>
+								<label>会话状态： </label><select name="delFlag">
+									<option value="">未删除</option>
+									<option value="2">已删除</option>
+								</select>
+							</li>
+							<li>
+								<a class="btn btn-primary btn-rounded btn-sm" onclick="searchPre()"><i class="fa fa-search"></i>&nbsp;搜索</a>
+								<a class="btn btn-warning btn-rounded btn-sm" onclick="resetPre()"><i class="fa fa-refresh"></i>&nbsp;重置</a>
+							</li>
+						</ul>
+					</div>
+				</form>
+			</div>
+
+			<div class="btn-group-sm" id="toolbar" role="group">
+				<a class="btn btn-danger multiple disabled" onclick="removeSessions()" shiro:hasPermission="monitor:csaudit:remove">
+					<i class="fa fa-remove"></i> 删除
+				</a>
+				<a class="btn btn-warning" onclick="$.table.exportExcel()" shiro:hasPermission="monitor:csaudit:export">
+					<i class="fa fa-download"></i> 导出
+				</a>
+			</div>
+
+			<div class="col-sm-12 select-table table-striped">
+				<table id="bootstrap-table"></table>
+			</div>
+		</div>
+	</div>
+	<th:block th:include="include :: footer" />
+	<script th:inline="javascript">
+		var detailFlag = [[${@permission.hasPermi('monitor:csaudit:detail')}]];
+		var prefix = ctx + "monitor/csaudit";
+
+		$(function() {
+			var options = {
+				url: prefix + "/list",
+				exportUrl: prefix + "/export",
+				removeUrl: prefix + "/remove",
+				queryParams: queryParams,
+				modalName: "客服对话",
+				// escape 由 bootstrap-table 在取值阶段完成，标题等内容不会被当作 HTML 解析
+				escape: true,
+				showPageGo: true,
+				rememberSelected: true,
+				uniqueId: "sessionId",
+				columns: [{
+					checkbox: true
+				},
+				{
+					field: 'sessionId',
+					title: '会话编号'
+				},
+				{
+					field: 'userName',
+					title: '用户名'
+				},
+				{
+					field: 'deptName',
+					title: '部门'
+				},
+				{
+					field: 'title',
+					title: '会话标题'
+				},
+				{
+					field: 'msgCount',
+					title: '消息条数',
+					align: 'center'
+				},
+				{
+					field: 'lastMessageTime',
+					title: '最后对话时间'
+				},
+				{
+					field: 'createTime',
+					title: '开始时间'
+				},
+				{
+					field: 'delFlag',
+					title: '状态',
+					align: 'center',
+					formatter: function(value, row, index) {
+						// 只输出固定文案，不拼接任何用户内容
+						return value == '2' ? '<span class="badge badge-danger">已删除</span>'
+							: '<span class="badge badge-primary">正常</span>';
+					}
+				},
+				{
+					title: '操作',
+					align: 'center',
+					formatter: function(value, row, index) {
+						return '<a class="btn btn-warning btn-xs ' + detailFlag + '" href="javascript:void(0)" onclick="showDetail(' + index + ')"><i class="fa fa-search"></i>明细</a>';
+					}
+				}]
+			};
+			$.table.init(options);
+		});
+
+		function queryParams(params) {
+			var search = $.table.queryParams(params);
+			search.params = {
+				beginTime : beginOfTime($("#startTime").val()),
+				endTime : endOfTime($("#endTime").val())
+			};
+			return search;
+		}
+
+		/* 只读明细弹层，不提供任何消息编辑或删除入口 */
+		function showDetail(index) {
+			var row = $("#bootstrap-table").bootstrapTable('getData')[index];
+			if ($.common.isEmpty(row)) {
+				return;
+			}
+			$.modal.openOptions({
+				title: "对话明细（只读）",
+				width: 1000,
+				height: 620,
+				url: prefix + "/detail?sessionUuid=" + encodeURIComponent(row.sessionUuid),
+				btn: 0
+			});
+		}
+
+		/* 会话逻辑删除，消息行保留 */
+		function removeSessions() {
+			var ids = $.table.selectColumns("sessionId");
+			if (ids.length == 0) {
+				$.modal.alertWarning("请至少选择一条记录");
+				return;
+			}
+			$.modal.confirm("确认要逻辑删除选中的" + ids.length + "个会话吗？消息留痕将完整保留。", function() {
+				$.operate.post(prefix + "/remove", { "ids": ids.join(",") });
+			});
+		}
+
+		function searchPre() {
+			$.table.search('csaudit-form', 'bootstrap-table');
+		}
+
+		function resetPre() {
+			resetDate();
+			$("#csaudit-form")[0].reset();
+			$.table.search('csaudit-form', 'bootstrap-table', 1);
+		}
+	</script>
+</body>
+</html>

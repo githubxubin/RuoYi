@@ -1,0 +1,64 @@
+# 分支切分记录 2026-11-15 11:08~11:12（人工决定：按层次切 / 用已验证版本 / 各分支本地提交不推送不合并）
+# 修订说明：两笔提交首次落盘时提交信息里的 DEV 编号有误（前端写成不存在的 DEV-07~09，后端把甲乙归属写反），
+#   已用 git commit --amend 只改信息不改文件：tree 前后同为 f9f3dc69…（后端）/ 71aa1215…（前端），
+#   哈希由 ddda2fed/1abea23b 变为 3de1b372/ff5e7319。
+
+## 后端 xubin/task-001-backend（22 文件）
+3de1b372 feat(cs-chat): DeepSeek 客服对话服务端（DEV-01/02/03 + DEV-04/05 控制器 + DEV-06 单测）
+
+ .../controller/monitor/CsChatAuditController.java  |  94 ++++++
+ .../web/controller/system/CsChatController.java    | 127 ++++++++
+ ruoyi-admin/src/main/resources/application.yml     |  11 +
+ ruoyi-system/pom.xml                               |  18 ++
+ .../ruoyi/system/config/DeepSeekProperties.java    | 118 ++++++++
+ .../com/ruoyi/system/domain/CsChatMessage.java     | 220 ++++++++++++++
+ .../com/ruoyi/system/domain/CsChatSendResult.java  | 153 ++++++++++
+ .../com/ruoyi/system/domain/CsChatSession.java     | 179 +++++++++++
+ .../ruoyi/system/mapper/CsChatMessageMapper.java   |  38 +++
+ .../ruoyi/system/mapper/CsChatSessionMapper.java   |  60 ++++
+ .../ruoyi/system/service/ICsChatQueryService.java  |  53 ++++
+ .../com/ruoyi/system/service/ICsChatService.java   |  36 +++
+ .../system/service/client/DeepSeekClient.java      | 214 ++++++++++++++
+ .../system/service/client/DeepSeekMessage.java     |  45 +++
+ .../system/service/client/DeepSeekResult.java      |  96 ++++++
+ .../service/impl/CsChatQueryServiceImpl.java       |  71 +++++
+ .../system/service/impl/CsChatServiceImpl.java     | 329 +++++++++++++++++++++
+ .../mapper/system/CsChatMessageMapper.xml          |  95 ++++++
+ .../mapper/system/CsChatSessionMapper.xml          | 141 +++++++++
+ .../system/service/client/DeepSeekClientTest.java  | 147 +++++++++
+ .../system/service/impl/CsChatServiceImplTest.java | 276 +++++++++++++++++
+ sql/20261115_cs_chat.sql                           | 105 +++++++
+ 22 files changed, 2626 insertions(+)
+
+## 前端 xubin/task-001-front（8 文件）
+ff5e7319 feat(cs-chat): 客服悬浮对话与留痕审计页面（DEV-04/05 前端部分）
+
+ .../main/resources/static/ruoyi/css/cs-chat.css    |  67 ++++++++
+ .../src/main/resources/static/ruoyi/js/cs-chat.js  | 157 +++++++++++++++++++
+ .../src/main/resources/templates/index.html        |  45 ++++++
+ .../resources/templates/monitor/csaudit/audit.html | 168 +++++++++++++++++++++
+ .../templates/monitor/csaudit/detail.html          | 130 ++++++++++++++++
+ .../resources/templates/system/cschat/chat.html    |  29 ++++
+ .../resources/templates/system/cschat/detail.html  |  29 ++++
+ .../resources/templates/system/cschat/session.html | 115 ++++++++++++++
+ 8 files changed, 740 insertions(+)
+
+## 与主控工作树（task-001-integration-2）逐文件字节比对
+  一致文件数 = 30 / 30
+  不一致明细：
+  （无 DIFF 行 = 两分支合计与主控态逐字节一致）
+  主控工作树非 docs 变更文件数 = 30（与两分支合计相等 → 无漏搬、无越界）
+
+## 已删除的旧 Agent 工作树与分支（724df705 / 7bf8939b）
+/Users/xubin/local/atos_project/Ali-3/04testcode1/RuoYi    d591df91 [master]
+/Users/xubin/orca/workspaces/RuoYi/task-001-backend        3de1b372 [xubin/task-001-backend]
+/Users/xubin/orca/workspaces/RuoYi/task-001-front          ff5e7319 [xubin/task-001-front]
+/Users/xubin/orca/workspaces/RuoYi/task-001-integration-2  96cddb98 [xubin/task-001-integration-2]
+  worktree-agent-* 分支残留：
+    （无输出=已删除）
+
+## 11:20~11:22 收敛到主控分支并删除分层分支
+  主控分支 xubin/task-001-integration-2：ba12b0d7（30 个代码/SQL/配置文件）+ 8aea767d（docs/ai/**）
+  逐 blob 比对（git rev-parse --verify HEAD:<file>，后端 22 + 前端 8）：30 个文件全部与已删分支一致，不一致 0
+  已删除：xubin/task-001-backend(3de1b372)、xubin/task-001-front(ff5e7319) 及各自工作树；删除前两工作树 git status 均为空
+  最终分支：master(560b9db6) 与 xubin/task-001-integration-2(8aea767d)；两者文件零交集

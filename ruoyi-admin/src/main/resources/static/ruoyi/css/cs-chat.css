@@ -1,0 +1,67 @@
+/* 在线客服面板样式（客服面板页与框架页悬浮入口共用） */
+.cs-chat-page { margin: 0; padding: 0; background: #f4f6f9; }
+
+.cs-chat-wrap { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+.cs-chat-head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #fff; border-bottom: 1px solid #e5e8ee; }
+
+.cs-chat-title { font-size: 14px; font-weight: 600; color: #333; }
+
+.cs-chat-title .fa { color: #1c7aed; margin-right: 4px; }
+
+.cs-chat-history { font-size: 12px; color: #1c7aed; text-decoration: none; }
+
+.cs-chat-history:hover { text-decoration: underline; }
+
+.cs-chat-messages { flex: 1; overflow-y: auto; padding: 14px 12px; }
+
+.cs-msg { display: flex; margin-bottom: 12px; }
+
+.cs-msg.cs-mine { justify-content: flex-end; }
+
+.cs-bubble { max-width: 82%; padding: 8px 12px; border-radius: 10px; font-size: 13px; line-height: 1.6; word-wrap: break-word; white-space: pre-wrap; background: #fff; border: 1px solid #e5e8ee; color: #333; }
+
+.cs-msg.cs-mine .cs-bubble { background: #1c7aed; border-color: #1c7aed; color: #fff; }
+
+.cs-bubble.cs-error { background: #fef0f0; border-color: #f3c1c1; color: #d94b4b; }
+
+.cs-bubble.cs-tip { background: #f2f5fa; border-color: #e5e8ee; color: #8a94a6; }
+
+.cs-msg-name { font-size: 11px; color: #98a2b3; margin-bottom: 3px; }
+
+.cs-msg.cs-mine .cs-msg-name { text-align: right; }
+
+.cs-msg-main { min-width: 0; }
+
+.cs-chat-input { flex: none; background: #fff; border-top: 1px solid #e5e8ee; padding: 10px 12px; }
+
+.cs-chat-input textarea { width: 100%; border: 1px solid #d6dde8; border-radius: 6px; resize: none; padding: 6px 8px; font-size: 13px; box-sizing: border-box; outline: none; }
+
+.cs-chat-input textarea:focus { border-color: #1c7aed; }
+
+.cs-chat-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+
+.cs-chat-count { font-size: 12px; color: #98a2b3; }
+
+/* 框架页悬浮入口按钮（定位与 index.html 内联样式保持一致，类供 hover 等增量样式使用） */
+.cs-chat-entry { transition: background 0.18s; }
+
+.cs-chat-entry:hover { background: #1666c9 !important; }
+
+/* 面板打开时挂在 top.document 上的悬浮关闭按钮（形态复用公告面板） */
+.cs-chat-float-close { position: fixed; top: 20px; right: 428px; width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 1px solid #e2e8f0; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12); cursor: pointer; font-size: 13px; color: #718096; line-height: 1; z-index: 19891017; transition: all 0.18s; }
+
+#csChatCloseBtn:hover { background: #f7fafc; color: #2d3748; border-color: #cbd5e0; }
+
+/* 历史/明细页气泡 */
+.cs-detail-list { padding: 6px 2px; }
+
+.cs-detail-item { padding: 10px 12px; margin-bottom: 10px; background: #fff; border: 1px solid #e5e8ee; border-radius: 8px; }
+
+.cs-detail-item.cs-fail { background: #fef0f0; border-color: #f3c1c1; }
+
+.cs-detail-meta { font-size: 12px; color: #8a94a6; margin-bottom: 6px; }
+
+.cs-detail-content { font-size: 13px; color: #333; line-height: 1.6; white-space: pre-wrap; word-wrap: break-word; }
+
+.cs-detail-error { font-size: 12px; color: #d94b4b; margin-top: 6px; white-space: pre-wrap; word-wrap: break-word; }
