@@ -1,0 +1,19 @@
+# ddl-exec.log  执行时间: 2026-11-15 10:21:15
+# 授权依据: G1 Q-03 人工授权在既有 ry 库执行本任务增量脚本
+# 执行语句来源: sql/20261115_cs_chat.sql（正文只含 create table if not exists x2 + insert ignore into sys_menu x6；回滚段为注释未执行）
+# 执行前预检: cs_chat% 表 0 张 / sys_menu 16 列 / menu_id 2200-2299 空闲 0 行 / max(menu_id)=1061 / 基线 32 张表 / 父节点 1、2 存在
+
+## 执行输出:
+EXIT=0
+
+## 执行后核验:
+tables_now	2
+menu_rows_2200_2299	6
+total_tables	34
+role_menu_changed	0
+menu_list	2200	客服对话审计	2	C	monitor:csaudit:view
+menu_list	2201	审计查询	2200	F	monitor:csaudit:list
+menu_list	2202	审计删除	2200	F	monitor:csaudit:remove
+menu_list	2203	审计导出	2200	F	monitor:csaudit:export
+menu_list	2204	审计明细	2200	F	monitor:csaudit:detail
+menu_list	2210	我的对话记录	1	C	system:cschat:view

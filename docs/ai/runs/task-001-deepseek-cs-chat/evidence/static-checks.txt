@@ -1,0 +1,60 @@
+# TC-10/15/17/18 静态检查 2026-11-15 10:42
+
+## TC-10 AC-08 消息表只追加
+- MessageMapper.xml 语句统计:
+   1 <insert
+   2 <select
+- 消息表 update/delete SQL 方法(接口):
+0
+- 审计/明细页消息编辑删除入口:
+ruoyi-admin/src/main/resources/templates/monitor/csaudit/audit.html:0
+ruoyi-admin/src/main/resources/templates/monitor/csaudit/detail.html:0
+
+## TC-15 AC-12 前端渲染红线
+- innerHTML / eval / new Function / th:utext 命中:
+0 命中
+- escapeHtml/esc 定义与调用:
+ruoyi-admin/src/main/resources/static/ruoyi/js/cs-chat.js:4
+ruoyi-admin/src/main/resources/templates/monitor/csaudit/detail.html:0
+
+## TC-17 AC-13 密钥扫描
+- 真实密钥/主机/口令:
+0 命中
+- 非占位符 api-key/apiKey 赋值:
+0 命中(除属性默认空串与 yml 占位符)
+- 证据日志内 Authorization 头值:
+0 命中
+
+## TC-18 AC-14 差异范围
+ M ruoyi-admin/src/main/resources/application.yml
+ M ruoyi-admin/src/main/resources/templates/index.html
+ M ruoyi-system/pom.xml
+?? ruoyi-admin/src/main/java/com/ruoyi/web/controller/monitor/CsChatAuditController.java
+?? ruoyi-admin/src/main/java/com/ruoyi/web/controller/system/CsChatController.java
+?? ruoyi-admin/src/main/resources/static/ruoyi/css/cs-chat.css
+?? ruoyi-admin/src/main/resources/static/ruoyi/js/cs-chat.js
+?? ruoyi-admin/src/main/resources/templates/monitor/csaudit/audit.html
+?? ruoyi-admin/src/main/resources/templates/monitor/csaudit/detail.html
+?? ruoyi-admin/src/main/resources/templates/system/cschat/chat.html
+?? ruoyi-admin/src/main/resources/templates/system/cschat/detail.html
+?? ruoyi-admin/src/main/resources/templates/system/cschat/session.html
+?? ruoyi-system/src/main/java/com/ruoyi/system/config/DeepSeekProperties.java
+?? ruoyi-system/src/main/java/com/ruoyi/system/domain/CsChatMessage.java
+?? ruoyi-system/src/main/java/com/ruoyi/system/domain/CsChatSendResult.java
+?? ruoyi-system/src/main/java/com/ruoyi/system/domain/CsChatSession.java
+?? ruoyi-system/src/main/java/com/ruoyi/system/mapper/CsChatMessageMapper.java
+?? ruoyi-system/src/main/java/com/ruoyi/system/mapper/CsChatSessionMapper.java
+?? ruoyi-system/src/main/java/com/ruoyi/system/service/ICsChatQueryService.java
+?? ruoyi-system/src/main/java/com/ruoyi/system/service/ICsChatService.java
+?? ruoyi-system/src/main/java/com/ruoyi/system/service/client/DeepSeekClient.java
+?? ruoyi-system/src/main/java/com/ruoyi/system/service/client/DeepSeekMessage.java
+?? ruoyi-system/src/main/java/com/ruoyi/system/service/client/DeepSeekResult.java
+?? ruoyi-system/src/main/java/com/ruoyi/system/service/impl/CsChatQueryServiceImpl.java
+?? ruoyi-system/src/main/java/com/ruoyi/system/service/impl/CsChatServiceImpl.java
+?? ruoyi-system/src/main/resources/mapper/system/CsChatMessageMapper.xml
+?? ruoyi-system/src/main/resources/mapper/system/CsChatSessionMapper.xml
+?? ruoyi-system/src/test/java/com/ruoyi/system/service/client/DeepSeekClientTest.java
+?? ruoyi-system/src/test/java/com/ruoyi/system/service/impl/CsChatServiceImplTest.java
+?? sql/20261115_cs_chat.sql
+- 禁改文件是否被动过(应为空):
+0 命中
