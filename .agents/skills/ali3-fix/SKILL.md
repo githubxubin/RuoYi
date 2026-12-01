@@ -23,7 +23,7 @@ $ali3-fix TC-03
 
 ## 执行
 
-1. 读取仓库规则、关联任务文档、[统一修复规则](../ali3-dev/references/bug-fix.md) 和 [交付证据规则](../ali3-dev/references/delivery-evidence.md)。
+1. 读取仓库规则、关联任务文档、[统一修复规则](../ali3-dev/references/bug-fix.md) 和 [交付证据规则](../ali3-dev/references/delivery-evidence.md)。视觉差异读取 [UI 还原规则](../ali3-dev/references/ui-reconstruction.md)；浏览器或交互失败读取 [Playwright 规则](../ali3-dev/references/playwright-e2e.md)。
 2. 先稳定复现并保存脱敏证据，再将根因归类为实现、测试、环境或需求问题；修改前写出根因结论。
 3. 使用根因报告模板生成 `root-cause-report.md`，关联 AC/DEV/TC；只实施与根因一致的最小修复。
 4. 增加或更新回归用例，重跑失败用例、受影响测试和必要冒烟；把修复版本、实际命令、退出码和逐 TC 结果写入测试报告。

@@ -21,8 +21,8 @@ $ali3-review
 
 ## 执行
 
-1. 读取仓库规则、相关 `01`～`06` 文档、[统一审查规则](../ali3-dev/references/review.md) 和 [交付证据规则](../ali3-dev/references/delivery-evidence.md)。
-2. 保持业务代码只读，检查正确性、安全、失败处理、项目一致性、测试充分性和 AC→DEV→代码→TC→结果追踪。
+1. 读取仓库规则、实际存在的计划与测试结果、[统一审查规则](../ali3-dev/references/review.md) 和 [交付证据规则](../ali3-dev/references/delivery-evidence.md)。涉及原型还原时读取 [UI 还原规则](../ali3-dev/references/ui-reconstruction.md)；包含 Playwright 或用户可见流程时读取 [Playwright 规则](../ali3-dev/references/playwright-e2e.md)。
+2. 保持业务代码只读，检查正确性、安全、失败处理、项目一致性、测试充分性和 AC→DEV→代码→TC→结果追踪。UI 审查还要核对设计版本、浏览器/视口、页面状态、截图差异和 Playwright 运行证据。
 3. 只报告可执行问题，按阻断、严重、一般分级，提供文件、行号、触发条件、影响和修复建议。
 4. 在主控/集成工作树中生成或更新 `07-review-report.md`；在审查子工作树中只返回结构化发现，由主控归档。
 5. 未经用户明确要求不得修改代码；阻断和严重问题未关闭时不得建议通过 G3。

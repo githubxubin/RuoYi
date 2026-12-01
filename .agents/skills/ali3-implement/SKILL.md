@@ -23,7 +23,8 @@ $ali3-implement DEV-01
 
 ## 执行
 
-1. 读取目标仓库规则、选中任务的 `01`～`04` 文档、[效率与范围控制](../ali3-dev/references/efficiency.md)、[统一实现规则](../ali3-dev/references/implementation.md) 和 [交付证据规则](../ali3-dev/references/delivery-evidence.md)。
+1. 读取目标仓库规则、选中任务实际存在的计划和用例（完整流程为 `01`～`04`，精简流程为 `00`）、[效率与范围控制](../ali3-dev/references/efficiency.md)、[统一实现规则](../ali3-dev/references/implementation.md) 和 [交付证据规则](../ali3-dev/references/delivery-evidence.md)。
+   涉及原型还原时读取 [UI 还原规则](../ali3-dev/references/ui-reconstruction.md)；计划要求 Playwright 时读取 [Playwright 规则](../ali3-dev/references/playwright-e2e.md)。
 2. 只实施选中 DEV 的允许范围；保持最小改动，不处理无关问题。
 3. 只完成对应单元测试和最小定向检查；数据库、E2E、真实外部 API和全量回归留给主控验收。记录实际命令、退出码、结果和证据。
 4. 在主控/集成工作树中更新 `03-coding-plan.md` 和 `05-unit-test-report.md`；在 Orca 子工作树中不要修改治理文档，只返回关联 AC/DEV、修改文件、命令结果、证据、未验证项和风险，交主控汇总。

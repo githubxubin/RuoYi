@@ -30,7 +30,7 @@ server:
       max: 800
       # Tomcat启动初始化的线程数，默认值10
       min-spare: 100
- 
+
 # 日志配置
 logging:
   level:
@@ -157,8 +157,11 @@ deepseek:
   enabled: true
   base-url: https://api.deepseek.com
   # 密钥只从环境变量读取，禁止写入代码、数据库、日志与文档
-  api-key: ${DEEPSEEK_API_KEY:}
+  api-key: ${DEEPSEEK_API_KEY}
   model: deepseek-chat
   timeout-ms: 30000
   max-history: 10
   max-input-length: 2000
+  system-prompt: "你是企业内部业务系统的在线客服，可以回答系统使用、功能和流程问题；其他一般性问题也
+      可以正常回答，用简体中文、简洁礼貌。不确定的内容明确说明未知，不要编造；不要在对话中索取或复述密码、
+      令牌、身份证号等敏感信息。"
